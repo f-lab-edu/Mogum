@@ -5,7 +5,7 @@
 
 ## 읽는 법
 
-- **모든 테이블에 `id`(bigserial PK) · `created_at` · `updated_at` 이 있다** — 그림에는 `id` 만 적고 시각 둘은 뺐다. `created_at` 이 뜻을 갖는 곳: `users`(신청한 때) · `reviews`(평가한 때) · `generation_jobs`(받은 순서) · `credit_entries`(마지막 채움 뒤의 씀인지 — 복구 조건) · `llm_calls`(한 달 합계).
+- **모든 테이블에 `id`(bigserial PK) · `created_at` · `updated_at` 이 있다** — 그림에는 `id` 만 적고 시각 둘은 뺐다. `created_at` 이 뜻을 갖는 곳: `users`(가입한 때) · `reviews`(평가한 때) · `generation_jobs`(받은 순서) · `credit_entries`(마지막 채움 뒤의 씀인지 — 복구 조건) · `llm_calls`(한 달 합계).
 - 칸 설명 끝의 **(빈 값)** 은 비어 있을 수 있는 칸이다. 언제 비는지는 02 §8.
 - **입력 칸 묶음**(`topic` · `level` · `level_other` · `purpose` · `purpose_other` · `memo`)은 `roadmaps` · `courses` · `generation_jobs` 가 같이 쓴다(ADR-137).
 - **SET NULL** 이라 적은 연결만 지울 때 저절로 끊긴다 — `cards.lesson_id` · `credit_entries.job_id` · `llm_calls.job_id` · `llm_calls.user_id`(ADR-156). 나머지는 자식부터 지운다(02 §8.6).
@@ -41,10 +41,11 @@ erDiagram
         text subject UK
         text email
         text name
-        text status "APPLIED(신청) · APPROVED(승인) · REJECTED(거절됨)"
-        timestamptz approved_at "(빈 값) 승인한 때"
-        integer credit_balance "남은 크레딧 — 신청할 때 채운다"
-        timestamptz credit_refill_at "(빈 값) 다음에 채우는 때 — APPROVED(승인)일 때만"
+        text status "ACTIVE(가입) · BLOCKED(차단됨)"
+        timestamptz terms_agreed_at "이용약관에 동의한 때"
+        text terms_version "동의한 이용약관 버전"
+        integer credit_balance "남은 크레딧 — 가입할 때 채운다"
+        timestamptz credit_refill_at "다음에 채우는 때 — 가입할 때 넣는다"
     }
 
     credit_entries {
