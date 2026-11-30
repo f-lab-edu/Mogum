@@ -105,6 +105,7 @@ app:
   credit:
     refill-enabled: true
     weekly-amount: 25
+    service-monthly-limit: 10000
     new-course: 1
     new-roadmap: 1
     plan-roadmap-course: 1

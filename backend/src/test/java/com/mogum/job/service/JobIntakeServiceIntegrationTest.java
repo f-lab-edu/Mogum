@@ -179,6 +179,85 @@ class JobIntakeServiceIntegrationTest {
 	}
 
 	@Test
+	@DisplayName("서비스 상한에서 새 받기를 거절하면 작업과 기록과 잔액과 로그가 그대로다")
+	void rollsBackNewJobAtServiceLimit(CapturedOutput output) {
+		// given
+		long userId = user(100);
+		var request = request(JobType.NEW_COURSE, userId);
+		fillServiceLimit();
+		int jobsBefore = jobCount();
+		int entriesBefore = entryCount("CONSUME");
+		long logsBefore = jobLogCount(output);
+		// when & then
+		assertError(() -> jobIntakeService.receive(userId, request), ErrorCode.SERVICE_LIMIT_REACHED);
+		assertThat(jobCount()).isEqualTo(jobsBefore);
+		assertThat(entryCount("CONSUME")).isEqualTo(entriesBefore);
+		assertThat(entryCount("RESTORE")).isZero();
+		assertThat(userRepository.findById(userId).orElseThrow().getCreditBalance()).isEqualTo(100);
+		assertThat(jobLogCount(output)).isEqualTo(logsBefore);
+		assertBalanceMatchesLedger(userId);
+	}
+
+	@Test
+	@DisplayName("서비스 상한에서 다시 시도를 거절하면 실패 상태와 기록과 잔액과 로그를 보존한다")
+	void rollsBackRetryAtServiceLimit(CapturedOutput output) {
+		// given
+		long userId = user(100);
+		var result = jobIntakeService.receive(userId, request(JobType.NEW_COURSE, userId));
+		fail(result.id(), JobErrorType.PROVIDER_UNAVAILABLE);
+		creditLedger.restoreIfOwed(userId, result.id());
+		var before = generationJobRepository.findById(result.id()).orElseThrow();
+		fillServiceLimit();
+		int jobsBefore = jobCount();
+		int entriesBefore = entryCount("CONSUME");
+		long logsBefore = jobLogCount(output);
+		testClock.advance(Duration.ofMinutes(1));
+		// when & then
+		assertError(() -> jobIntakeService.retry(userId, result.id()), ErrorCode.SERVICE_LIMIT_REACHED);
+		var after = generationJobRepository.findById(result.id()).orElseThrow();
+		assertThat(after.getStatus()).isEqualTo(JobStatus.FAILED);
+		assertThat(after.getErrorType()).isEqualTo(before.getErrorType());
+		assertThat(after.getFinishedAt()).isEqualTo(before.getFinishedAt());
+		assertThat(after.getUpdatedAt()).isEqualTo(before.getUpdatedAt());
+		assertThat(jobCount()).isEqualTo(jobsBefore);
+		assertThat(entryCount("CONSUME")).isEqualTo(entriesBefore);
+		assertThat(entryCount("RESTORE")).isEqualTo(1);
+		assertThat(userRepository.findById(userId).orElseThrow().getCreditBalance()).isEqualTo(100);
+		assertThat(jobLogCount(output)).isEqualTo(logsBefore);
+		assertBalanceMatchesLedger(userId);
+	}
+
+	@ParameterizedTest
+	@EnumSource(value = JobType.class, names = {"MATERIAL", "PLAN_ROADMAP_COURSE", "REPLAN_COURSE", "REPLAN_ROADMAP"})
+	@DisplayName("서비스 상한에서도 같은 대상의 기존 작업은 크레딧을 쓰지 않고 돌려준다")
+	void returnsExistingTargetJobAtServiceLimit(JobType type) {
+		// given
+		long userId = user(100);
+		var request = request(type, userId);
+		var first = jobIntakeService.receive(userId, request);
+		long other = user(creditProperties.serviceMonthlyLimit());
+		var job = generationJobRepository.save(GenerationJobFixtures.newCourse(other,
+			new LearningInput("자바", Level.BEGINNER, null, Purpose.WORK, null, null)));
+		creditLedger.consume(other, job.getId(), creditProperties.serviceMonthlyLimit() - cost(type));
+		int jobsBefore = jobCount();
+		int entriesBefore = entryCount("CONSUME");
+		// when
+		var result = jobIntakeService.receive(userId, request);
+		// then
+		assertThat(result).isEqualTo(first);
+		assertThat(jobCount()).isEqualTo(jobsBefore);
+		assertThat(entryCount("CONSUME")).isEqualTo(entriesBefore);
+		assertBalanceMatchesLedger(userId);
+	}
+
+	private void fillServiceLimit() {
+		long other = user(creditProperties.serviceMonthlyLimit());
+		var job = generationJobRepository.save(GenerationJobFixtures.newCourse(other,
+			new LearningInput("자바", Level.BEGINNER, null, Purpose.WORK, null, null)));
+		creditLedger.consume(other, job.getId(), creditProperties.serviceMonthlyLimit());
+	}
+
+	@Test
 	@DisplayName("처리기 거절은 작업과 잔액과 기록을 그대로 둔다")
 	void rollsBackHandlerRejection() {
 		// given

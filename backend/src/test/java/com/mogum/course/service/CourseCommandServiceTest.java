@@ -22,6 +22,7 @@ import com.mogum.card.service.FsrsCalculator;
 import com.mogum.card.service.TodayReviewService;
 import com.mogum.common.api.ApiException;
 import com.mogum.common.api.ErrorCode;
+import com.mogum.config.CreditProperties;
 import com.mogum.course.domain.CourseFixtures;
 import com.mogum.course.domain.CourseStatus;
 import com.mogum.course.domain.MasteryReport;
@@ -36,7 +37,9 @@ class CourseCommandServiceTest {
 	private final FakeCourseJobRepository courseJobRepository = new FakeCourseJobRepository();
 	private final FakeUserRepository userRepository = new FakeUserRepository();
 	private final FakeLessonRepository lessonRepository = new FakeLessonRepository();
-	private final CreditLedger creditLedger = new CreditLedger(userRepository, new FakeCreditEntryRepository());
+	private final CreditLedger creditLedger = new CreditLedger(userRepository, new FakeCreditEntryRepository(),
+		new CreditProperties(25, 1, 1, 1, 1, 1, 1, 10000),
+		Clock.fixed(Instant.parse("2026-11-08T00:00:00Z"), java.time.ZoneOffset.UTC));
 	private final CourseReadService courseReadService = new CourseReadService(courseRepository, lessonRepository,
 		new TodayReviewService(new FakeReviewCardRepository(), new FsrsCalculator(),
 			Clock.fixed(Instant.parse("2026-11-18T00:00:00Z"), ZoneOffset.UTC)));

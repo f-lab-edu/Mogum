@@ -211,6 +211,7 @@
 | 보이는 곳 | 내 정보 탭에서만 — 남은 크레딧 · 다음에 채워지는 날 | ADR-113 |
 | 모자라면 | 받지 않는다 — 「크레딧 부족」, 다음에 채워지는 날과 함께. 전체 상한에 닿았을 때의 안내는 가입 열기 TASK 에서 정한다 | ADR-116 · ADR-196 |
 
+- 가입 열기 TASK step 2 구현: `CreditEntryRepository.sumUsageBetween(start, end)`가 서비스 전체 `CONSUME` · `RESTORE`의 `amount` 합을 음수로 바꿔 단일 집계 쿼리로 읽는다. `CreditLedger.consume`은 사람별 잔액을 먼저 검사한 뒤 `Clock`을 한 번 읽고 `SeoulClock.startOfMonth` · `startOfNextMonth`로 구한 범위의 사용량에 이번 양을 더해 상한을 검사한다. 합을 셀 때 잡는 잠금은 없고, 사용자별 잔액의 기존 행 잠금만 유지한다. 설정은 `app.credit.service-monthly-limit`(`CreditProperties.serviceMonthlyLimit()`), 0 이하면 기동을 거부한다.
 - 한 주 몫의 구현 설정은 `application.yml`의 `app.credit.weekly-amount` 한 곳이며 `config.CreditProperties.weeklyAmount`로 읽는다(ADR-189 — 처음에는 `monthly-amount`였다). 현재 임시 값은 §10대로 두고, 신청 서비스와 검증도 이 설정을 사용한다.
 - 종류별 값도 `application.yml`의 `app.credit` 아래에 두고 `config.CreditProperties`로 읽는다. 받는 쪽이 종류에 맞는 값을 골라 `CreditLedger.consume`에 양수 `amount`로 넘긴다. 설정 키 · 읽는 메서드 · 임시 값은 §10에 적었다.
 - **담는 모양** — 남은 양과 움직인 기록(채움 · 씀 · 복구 — ADR-166)을 함께 둔다(ADR-131). 남은 양은 `users` 의 칸이고 계정 패키지가 다룬다(ADR-153). 나중에 충전을 더하면 충전 몫과 기록 종류를 하나씩 더해 채워 주는 크레딧과 나눈다.
@@ -323,7 +324,7 @@ MDC 키의 출력 순서는 정해지지 않았다. 시각 · 요청 ID · PID �
 | 자동 다시 시도는 아래 임시 설정. 이어 쓰기 횟수 · 간격 · 프로바이더 오류 분류는 아래 step 1 구현 값이다(갈래 자체는 ADR-163) | ADR-127 |
 | 꺼내기는 PostgreSQL CTE 하나에서 `SELECT … ORDER BY created_at, id FOR UPDATE SKIP LOCKED LIMIT 1` → `UPDATE … RETURNING id`. `QUEUED` 또는 같은 `Clock`의 현재 시각보다 `lease_until`이 작은 `RUNNING` 하나를 집고 `claim_count + 1` · 시한 · 시작/수정 시각을 바꾼다 | ADR-129 |
 | 종류별 크레딧 값 · 한 주 몫(정원으로 나누지 않고 배우기에 충분한 양 — ADR-197) — 한 주 몫(처음에는 한 달 몫 · 계정 TASK 의 임시 값 100)은 `11-home-credits` 에서 임시 값 25 로 바꿨다(ADR-189). 둘 다 M2 뒤 수정 phase `11a` 에서 M1 · M2 동안 쌓인 호출 기록(`llm_calls`)과 운영자의 한 달 예산으로 정한다(README 2026-11-25 — 처음에는 강의 목록 TASK, 다음에는 홈 · 크레딧 TASK 였다). 종류별 값은 `6-job-worker` step 1에서 아래 설정에 모두 임시 값 1로 두었다 | ADR-107 · ADR-115 |
-| 서비스 전체 상한 — 운영자의 한 달 예산을 크레딧으로 바꾼 값. `11a` 에서 한 주 몫 · 종류별 값과 함께 정한다. 설정 키는 가입 열기 TASK 에서 정한다 | ADR-196 · ADR-197 |
+| 서비스 전체 상한 — 운영자의 한 달 예산을 크레딧으로 바꾼 값. `11a` 에서 한 주 몫 · 종류별 값과 함께 정한다. 설정은 `app.credit.service-monthly-limit`(`CreditProperties.serviceMonthlyLimit()`), 임시 값 **10000**(가입 열기 TASK step 2) | ADR-196 · ADR-197 |
 | 패키지를 코스 · 로드맵 등으로 나누는 방식 — 테이블은 02 §8 에서 정했다 | ADR-148 |
 
 워커의 임시 값은 `application.yml`의 `app.worker` 한 곳이며 `config.WorkerProperties`로 읽는다(`6-job-worker` step 4 · 5). 테스트는 생성자로 짧은 간격 또는 0의 다시 시도 간격을 전달한다. 자동 다시 시도 횟수는 첫 호출 **뒤에 더 부르는 횟수**다.

@@ -28,6 +28,9 @@ public enum ErrorCode {
 	/** 만들기를 받을 때 크레딧이 모자라면 409로 반환하며 문구에 다음에 채워지는 날을 넣는다. */
 	CREDIT_INSUFFICIENT(HttpStatus.CONFLICT, "크레딧이 부족합니다"),
 
+	/** 이번 달 서비스 전체 사용량과 이번 씀의 합이 상한을 넘으면 409로 반환하고 다음 달 1일을 안내한다. */
+	SERVICE_LIMIT_REACHED(HttpStatus.CONFLICT, "이번 달에는 더 만들 수 없어요"),
+
 	/** 한 사람의 기다림과 만드는 중 작업이 상한에 닿으면 409로 반환한다. */
 	TOO_MANY_IN_PROGRESS(HttpStatus.CONFLICT, "지금 만드는 것이 끝나면 다시 시도해 주세요"),
 

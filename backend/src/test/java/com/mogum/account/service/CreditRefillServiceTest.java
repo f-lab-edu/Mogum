@@ -41,7 +41,7 @@ class CreditRefillServiceTest {
 	Clock clock;
 	private final FakeCreditEntryRepository creditEntryRepository = new FakeCreditEntryRepository();
 	private final Instant now = Instant.parse("2026-11-07T19:00:00Z");
-	private final CreditProperties creditProperties = new CreditProperties(25, 1, 1, 1, 1, 1, 1);
+	private final CreditProperties creditProperties = new CreditProperties(25, 1, 1, 1, 1, 1, 1, 10000);
 
 	@Test
 	@DisplayName("목록 읽기 실패는 사용자 없이 안전한 스택 한 번만 남기고 밖으로 던지지 않는다")

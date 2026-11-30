@@ -1,5 +1,6 @@
 package com.mogum.account.repository;
 
+import java.time.Instant;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -37,6 +38,16 @@ public final class FakeCreditEntryRepository implements CreditEntryRepository {
 
 	public List<CreditEntry> entries() {
 		return List.copyOf(entries.values());
+	}
+
+	@Override
+	public long sumUsageBetween(Instant start, Instant end) {
+		// Fake에는 Auditing이 없어 시각이 빈 기록은 현재 범위로 본다. 실제 경계는 DB 통합 시험이 확인한다.
+		return -entries.values().stream()
+			.filter(entry -> entry.getType() == CreditEntryType.CONSUME || entry.getType() == CreditEntryType.RESTORE)
+			.filter(entry -> entry.getCreatedAt() == null
+				|| (!entry.getCreatedAt().isBefore(start) && entry.getCreatedAt().isBefore(end)))
+			.mapToLong(CreditEntry::getAmount).sum();
 	}
 
 	@Override

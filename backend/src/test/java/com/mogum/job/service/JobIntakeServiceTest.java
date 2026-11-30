@@ -3,6 +3,7 @@ package com.mogum.job.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 
@@ -46,12 +47,14 @@ import com.mogum.job.repository.GenerationJobRepository;
 class JobIntakeServiceTest {
 	private final FakeUserRepository userRepository = new FakeUserRepository();
 	private final FakeCreditEntryRepository creditEntryRepository = new FakeCreditEntryRepository();
-	private final CreditLedger creditLedger = new CreditLedger(userRepository, creditEntryRepository);
+	private final CreditLedger creditLedger = new CreditLedger(userRepository, creditEntryRepository,
+		new CreditProperties(25, 1, 1, 1, 1, 1, 1, 10000),
+		Clock.fixed(Instant.parse("2026-11-08T00:00:00Z"), java.time.ZoneOffset.UTC));
 	private final FakeGenerationJobRepository generationJobRepository = new FakeGenerationJobRepository();
 	private final FakeCourseRepository courseRepository = new FakeCourseRepository();
 	private final FakeRoadmapRepository roadmapRepository = new FakeRoadmapRepository();
 	private final FakeLessonRepository lessonRepository = new FakeLessonRepository();
-	private final CreditProperties creditProperties = new CreditProperties(100, 2, 3, 4, 5, 6, 7);
+	private final CreditProperties creditProperties = new CreditProperties(100, 2, 3, 4, 5, 6, 7, 10000);
 	private final JobIntakeService jobIntakeService = service(
 		List.of(JobType.values()).stream().map(type -> (JobIntakeHandler)new JobIntakeHandler() {
 			public JobType type() {

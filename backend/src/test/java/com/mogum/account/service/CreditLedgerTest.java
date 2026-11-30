@@ -3,7 +3,9 @@ package com.mogum.account.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -18,11 +20,62 @@ import com.mogum.account.repository.FakeCreditEntryRepository;
 import com.mogum.account.repository.FakeUserRepository;
 import com.mogum.common.api.ApiException;
 import com.mogum.common.api.ErrorCode;
+import com.mogum.config.CreditProperties;
 
 class CreditLedgerTest {
 	private final FakeUserRepository userRepository = new FakeUserRepository();
 	private final FakeCreditEntryRepository creditEntryRepository = new FakeCreditEntryRepository();
-	private final CreditLedger creditLedger = new CreditLedger(userRepository, creditEntryRepository);
+	private final Clock clock = Clock.fixed(Instant.parse("2026-12-31T19:00:00Z"), ZoneOffset.UTC);
+	private final CreditLedger creditLedger = new CreditLedger(userRepository, creditEntryRepository,
+		new CreditProperties(25, 1, 1, 1, 1, 1, 1, 100), clock);
+
+	@ParameterizedTest(name = "기존 사용량 {0}, 추가 {1}")
+	@CsvSource({"97,2", "98,2"})
+	@DisplayName("서비스 상한 바로 아래와 상한까지는 쓸 수 있다")
+	void acceptsUsageWithinServiceLimit(int used, int amount) {
+		// given
+		var other = userRepository.save(UserFixtures.user("other@example.com"));
+		creditEntryRepository.save(CreditEntry.consume(other, 70L, used));
+		var user = userRepository.save(UserFixtures.active("me@example.com", 10, clock.instant()));
+		// when
+		creditLedger.consume(user.getId(), 71L, amount);
+		// then
+		assertThat(user.getCreditBalance()).isEqualTo(10 - amount);
+		assertThat(creditEntryRepository.entries()).hasSize(2);
+		assertThat(creditEntryRepository.entries().getLast().getAmount()).isEqualTo(-amount);
+	}
+
+	@Test
+	@DisplayName("서비스 상한을 넘으면 다음 달 한국 날짜로 안내하고 잔액과 기록을 그대로 둔다")
+	void rejectsServiceLimitWithoutChangingBalanceOrEntries() {
+		// given
+		var user = userRepository.save(UserFixtures.active("me@example.com", 10, clock.instant()));
+		creditEntryRepository.save(CreditEntry.refill(user, 1000));
+		creditEntryRepository.save(CreditEntry.consume(user, 70L, 99));
+		// when & then
+		assertThatThrownBy(() -> creditLedger.consume(user.getId(), 71L, 2))
+			.isInstanceOfSatisfying(ApiException.class, exception -> {
+				assertThat(exception.errorCode()).isEqualTo(ErrorCode.SERVICE_LIMIT_REACHED);
+				assertThat(exception.errorCode().status().value()).isEqualTo(409);
+				assertThat(exception.responseMessage())
+					.isEqualTo("이번 달에는 더 만들 수 없어요. 2027-02-01부터 다시 만들 수 있어요");
+				assertThat(exception.getMessage()).isEqualTo("SERVICE_LIMIT_REACHED");
+			});
+		assertThat(user.getCreditBalance()).isEqualTo(10);
+		assertThat(creditEntryRepository.entries()).hasSize(2);
+	}
+
+	@Test
+	@DisplayName("잔액과 서비스 상한이 모두 부족하면 크레딧 부족을 먼저 안내한다")
+	void checksPersonalBalanceBeforeServiceLimit() {
+		// given
+		var user = userRepository.save(UserFixtures.active("me@example.com", 0, clock.instant()));
+		creditEntryRepository.save(CreditEntry.consume(user, 70L, 100));
+		// when & then
+		assertThatThrownBy(() -> creditLedger.consume(user.getId(), 71L, 1))
+			.isInstanceOfSatisfying(ApiException.class,
+				exception -> assertThat(exception.errorCode()).isEqualTo(ErrorCode.CREDIT_INSUFFICIENT));
+	}
 
 	@Test
 	@DisplayName("잔액만큼 쓰면 잔액은 0이고 작업의 음수 씀 기록을 남긴다")

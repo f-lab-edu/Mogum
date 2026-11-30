@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.sql.Timestamp;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.Callable;
@@ -18,6 +19,7 @@ import javax.sql.DataSource;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -30,6 +32,7 @@ import com.mogum.account.repository.CreditEntryRepository;
 import com.mogum.account.repository.UserRepository;
 import com.mogum.common.api.ApiException;
 import com.mogum.common.api.ErrorCode;
+import com.mogum.config.CreditProperties;
 import com.mogum.course.domain.LearningInput;
 import com.mogum.course.domain.Level;
 import com.mogum.course.domain.Purpose;
@@ -56,6 +59,84 @@ class CreditLedgerIntegrationTest {
 	PlatformTransactionManager platformTransactionManager;
 	@Autowired
 	TestClock testClock;
+	@Autowired
+	CreditProperties creditProperties;
+
+	@Test
+	@DisplayName("다른 사람의 씀과 복구를 더하고 채움은 빼며 복구한 만큼 다시 받을 수 있다")
+	void countsAllUsersConsumesAndRestoresButNotRefills() {
+		// given
+		var data = prepare();
+		var other = userRepository.save(UserFixtures.active("other@example.com",
+			creditProperties.serviceMonthlyLimit(), testClock.instant().plusSeconds(86400)));
+		creditEntryRepository.save(CreditEntry.refill(other, creditProperties.serviceMonthlyLimit()));
+		var job = generationJobRepository.save(GenerationJobFixtures.newCourse(other.getId(),
+			new LearningInput("자바", Level.BEGINNER, null, Purpose.WORK, null, null)));
+		creditLedger.consume(other.getId(), job.getId(), creditProperties.serviceMonthlyLimit());
+		creditLedger.restoreIfOwed(other.getId(), job.getId());
+		creditLedger.consume(other.getId(), job.getId(), creditProperties.serviceMonthlyLimit() - 3);
+		// when
+		creditLedger.consume(data.userId(), data.firstJobId(), 3);
+		// then
+		assertBalance(data.userId(), 7);
+		assertThat(creditEntryRepository.sumUsageBetween(Instant.parse("2026-10-31T19:00:00Z"),
+			Instant.parse("2026-11-30T19:00:00Z"))).isEqualTo(creditProperties.serviceMonthlyLimit());
+		assertThat(entryCount("CONSUME")).isEqualTo(3);
+		assertThat(entryCount("RESTORE")).isEqualTo(1);
+	}
+
+	@ParameterizedTest(name = "기록 {0}, 현재 {1}, 거절 {2}")
+	@CsvSource({
+		"2026-11-30T18:59:59Z,2026-11-30T19:00:00Z,false",
+		"2026-11-30T19:00:00Z,2026-11-30T19:00:00Z,true",
+		"2026-11-08T00:00:00Z,2026-11-30T18:59:00Z,true",
+		"2026-12-31T19:00:00Z,2026-12-15T00:00:00Z,false"
+	})
+	@DisplayName("매달 1일 새벽 4시부터 다음 달 경계 전까지 세고 3시 59분은 지난달이다")
+	void appliesMonthlyFourAmBoundaries(String recordedAt, String now, boolean rejected) {
+		// given
+		testClock.set(Instant.parse(recordedAt));
+		var other = userRepository.save(UserFixtures.active("other@example.com",
+			creditProperties.serviceMonthlyLimit(), testClock.instant().plusSeconds(86400)));
+		creditEntryRepository.save(CreditEntry.refill(other, creditProperties.serviceMonthlyLimit()));
+		var job = generationJobRepository.save(GenerationJobFixtures.newCourse(other.getId(),
+			new LearningInput("자바", Level.BEGINNER, null, Purpose.WORK, null, null)));
+		creditLedger.consume(other.getId(), job.getId(), creditProperties.serviceMonthlyLimit());
+		testClock.set(Instant.parse(now));
+		var data = prepare();
+		// when & then
+		if (rejected) {
+			assertThatThrownBy(() -> creditLedger.consume(data.userId(), data.firstJobId(), 1))
+				.isInstanceOfSatisfying(ApiException.class, error -> {
+					assertThat(error.errorCode()).isEqualTo(ErrorCode.SERVICE_LIMIT_REACHED);
+					String date = now.equals("2026-11-30T18:59:00Z") ? "2026-12-01" : "2027-01-01";
+					assertThat(error.responseMessage())
+						.isEqualTo("이번 달에는 더 만들 수 없어요. " + date + "부터 다시 만들 수 있어요");
+				});
+			assertBalance(data.userId(), 10);
+			assertThat(entryCount("CONSUME")).isEqualTo(1);
+		} else {
+			creditLedger.consume(data.userId(), data.firstJobId(), 1);
+			assertBalance(data.userId(), 9);
+			assertThat(entryCount("CONSUME")).isEqualTo(2);
+		}
+	}
+
+	@Test
+	@DisplayName("지난달 씀의 이번 달 복구도 이번 달 사용량에서 뺀다")
+	void subtractsCurrentMonthRestoreOfPreviousMonthConsume() {
+		// given
+		testClock.set(Instant.parse("2026-11-30T18:59:59Z"));
+		var data = prepare();
+		creditLedger.consume(data.userId(), data.firstJobId(), 4);
+		testClock.set(Instant.parse("2026-11-30T19:00:00Z"));
+		// when
+		creditLedger.restoreIfOwed(data.userId(), data.firstJobId());
+		// then
+		assertThat(creditEntryRepository.sumUsageBetween(Instant.parse("2026-11-30T19:00:00Z"),
+			Instant.parse("2026-12-31T19:00:00Z"))).isEqualTo(-4);
+		assertBalance(data.userId(), 10);
+	}
 
 	@Test
 	@DisplayName("동시에 두 번 쓰면 users 행에서 기다린 뒤 한 번만 쓰고 잔액과 기록의 합이 같다")

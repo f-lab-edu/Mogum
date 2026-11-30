@@ -3,6 +3,7 @@ package com.mogum.account.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.time.Clock;
 import java.time.Instant;
 
 import org.junit.jupiter.api.DisplayName;
@@ -17,6 +18,7 @@ import com.mogum.account.repository.FakeUserRepository;
 import com.mogum.auth.AccountPrincipal;
 import com.mogum.common.api.ApiException;
 import com.mogum.common.api.ErrorCode;
+import com.mogum.config.CreditProperties;
 
 class MeReadServiceTest {
 	private final FakeUserRepository userRepository = new FakeUserRepository();
@@ -83,7 +85,9 @@ class MeReadServiceTest {
 			UserFixtures.active("me@example.com", 0, Instant.parse("2026-12-31T19:00:00Z")));
 		var member = new AccountPrincipal.Member(user.getId(), user.getEmail(), user.getName(), user.getStatus());
 		var date = meReadService.read(member).credit().nextRefillDate();
-		var ledger = new CreditLedger(userRepository, new FakeCreditEntryRepository());
+		var ledger = new CreditLedger(userRepository, new FakeCreditEntryRepository(),
+			new CreditProperties(25, 1, 1, 1, 1, 1, 1, 10000),
+			Clock.fixed(Instant.parse("2026-11-08T00:00:00Z"), java.time.ZoneOffset.UTC));
 
 		// when & then
 		assertThatThrownBy(() -> ledger.consume(user.getId(), 71L, 1))

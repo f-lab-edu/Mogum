@@ -1,5 +1,7 @@
 package com.mogum.account.service;
 
+import java.time.Clock;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -11,6 +13,7 @@ import com.mogum.account.repository.UserRepository;
 import com.mogum.common.api.ApiException;
 import com.mogum.common.api.ErrorCode;
 import com.mogum.common.time.SeoulClock;
+import com.mogum.config.CreditProperties;
 
 import lombok.RequiredArgsConstructor;
 
@@ -21,6 +24,8 @@ import lombok.RequiredArgsConstructor;
 public class CreditLedger {
 	private final UserRepository userRepository;
 	private final CreditEntryRepository creditEntryRepository;
+	private final CreditProperties creditProperties;
+	private final Clock clock;
 
 	/** users 행을 트랜잭션이 끝날 때까지 잠근다. 받기가 건 수를 세기 전에 부른다. */
 	public void lock(long userId) {
@@ -38,6 +43,14 @@ public class CreditLedger {
 			var refillDate = SeoulClock.calendarDate(user.getCreditRefillAt());
 			throw ApiException.withMessage(ErrorCode.CREDIT_INSUFFICIENT,
 				"크레딧이 부족합니다. " + refillDate + "에 다시 채워집니다");
+		}
+
+		var now = clock.instant();
+		var nextMonth = SeoulClock.startOfNextMonth(now);
+		long used = creditEntryRepository.sumUsageBetween(SeoulClock.startOfMonth(now), nextMonth);
+		if (used + amount > creditProperties.serviceMonthlyLimit()) {
+			throw ApiException.withMessage(ErrorCode.SERVICE_LIMIT_REACHED,
+				"이번 달에는 더 만들 수 없어요. " + SeoulClock.calendarDate(nextMonth) + "부터 다시 만들 수 있어요");
 		}
 
 		user.consumeCredits(amount);

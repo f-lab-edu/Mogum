@@ -20,7 +20,7 @@
 | 지운 뒤의 늦은 결과 | 코스 · 로드맵을 지우거나 탈퇴한 뒤 끝난 워커가 결과를 되살리지 않는다 · 성공하지 않은 작업에 쓴 크레딧을 복구한다 | ADR-140 · `JobRunnerCourseDeletionIntegrationTest` · `CourseDeletionServiceIntegrationTest` · `JobRunnerRoadmapDeletionIntegrationTest` · `RoadmapDeletionServiceIntegrationTest` · `JobRunnerWithdrawalIntegrationTest` |
 | 결과는 성공할 때 | 실패 · 버리기 뒤에 빈 코스 · 빈 강의가 남지 않는다 · 다시 짜기가 실패하면 이전 것이 그대로다 | ADR-130 · ADR-085 |
 | 한 사람이 건 수 | 같은 순간의 두 요청이 함께 상한을 넘지 않는다 — 서버가 여럿이어도 | ADR-104 · ADR-133 |
-| 서비스 전체 상한 | 이번 달 전체 사용량(쓴 크레딧 − 복구)이 상한에 닿으면 새 만들기 · 다시 시도를 받지 않는다 · 이미 받은 작업은 끝까지 만든다 · 받기가 다른 사람의 행 · 전역 잠금을 잡지 않는다 · 달은 한국 시간 1일 새벽 4시에 바뀐다 | ADR-196 · ADR-133 |
+| 서비스 전체 상한 | 이번 달 전체 사용량(쓴 크레딧 − 복구)이 상한에 닿으면 새 만들기 · 다시 시도를 받지 않는다 · 이미 받은 작업은 끝까지 만든다 · 받기가 다른 사람의 행 · 전역 잠금을 잡지 않는다 · 달은 한국 시간 1일 새벽 4시에 바뀐다 | ADR-196 · ADR-133 · `CreditLedgerTest` · `CreditLedgerIntegrationTest` · `JobIntakeServiceIntegrationTest` · `SeoulClockTest` · `CreditPropertiesTest` |
 | 가입 · 차단 | 가입하면 바로 쓴다 · 동의한 때와 약관 버전이 남는다 · 가입 전에는 행이 없다 · 차단된 사람은 「나」 · 로그아웃 말고는 쓰지 못하고 탈퇴하지 못한다 · 차단을 풀면 기록을 그대로 이어 쓴다 · 차단된 동안 크레딧을 채우지 않는다 | ADR-193 · ADR-194 · ADR-195 |
 | 크레딧 | 받을 때 쓰고 · 실패하면 복구하고 · 성공하면 그대로 둔다 · 성공한 작업의 코스를 지워도 · 실패한 뒤 버려도 복구가 한 번뿐이다 · 지난 주기에 쓴 몫은 복구하지 않는다 · 남은 양과 기록이 맞는다 | ADR-112 · ADR-131 · ADR-166 |
 | 크레딧 채우기 | 가입할 때 한 주 몫 · 가입한 날부터 7일마다(ADR-193) 새벽 4시(한국 시간)에 한 주 몫으로 · 서버가 여럿이어도 한 번만 · 서버가 꺼져 있던 때를 따라잡는다 | ADR-110 · ADR-133 · ADR-173 · ADR-189 · `CreditRefillServiceIntegrationTest`(차단 중 건너뛰기 · 차단 해제 뒤 한 번 채움 · DB 잠금 경합 · 따라잡기 · 차액 0/음수 · 복구 경계 · 실패 롤백/로그) · `CreditRefillServiceTest`(시각/트랜잭션 순서 · 목록 실패) · `CreditRefillConfigurationTest`(cron/시간대 · 기동 · 끄기) |
