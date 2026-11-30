@@ -58,7 +58,15 @@
     {
       "step": 4,
       "name": "signup-screens",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-11-30T14:01:17+0900",
+      "summary": "NOT_JOINED·ACTIVE·BLOCKED 상태와 /join·/blocked 주소 전환, 약관 동의 가입·TermsPage·차단됨 화면 및 SERVICE_LIMIT_REACHED 안내·로그인/탈퇴 문구·UI 문서 정비; frontend test 644개·lint·build 통과, 옛 상태/주소는 부정 시험에만 남음",
+      "completed_at": "2026-11-30T14:07:38+0900",
+      "review_notes": [
+        "frontend/src/pages/AccountPage.tsx:30 — 동의 체크 상태가 컴포넌트 안의 `useState` 에 있다. 그래서 가입 화면에서 「약관 보기」로 `/terms` 에 갔다가 돌아오면 체크가 풀린다. 사용자는 다시 체크하면 되므로 동작에 문제는 없다. 다만 약관을 읽고 돌아오는 것이 흔한 흐름이라 어색할 수 있다. 공개 준비 TASK 에서 약관 본문을 쓸 때 체크를 유지할지 사람이 정하면 된다.",
+        "frontend/src/pages/AccountPage.tsx:91 — 실패 안내가 `FailureNotice` 로 바뀌었다. 이제 다시 시도 버튼이 `role=\"alert\"` 상자 안에 있고, 상자 바탕은 `surface-soft` 다. 이전에는 글자만 빨간 안내였다. 공통 컴포넌트를 쓴 것이라 괜찮다. 다만 UI_GUIDE §4.1 계정 화면 구성 문단에 「실패는 `FailureNotice`」라고 한 줄 적어 두면 다음 화면도 같은 모양을 따른다.",
+        "frontend/src/pages/AccountPage.test.tsx:222 — `test.each(['BLOCKED'])` 는 값이 하나뿐인 매개변수 시험이다. 동작에는 영향이 없고, `test` 로 줄여도 된다."
+      ]
     }
   ],
   "created_at": "2026-11-30T13:06:33+0900"
