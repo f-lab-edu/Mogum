@@ -218,6 +218,7 @@ test('계정 동작만 두고 스트릭·통계·기기·크레딧 기록이나 
 test('로그아웃 요청 중 버튼을 잠그고 성공한 뒤 나 캐시를 지우고 로그인으로 간다', async () => {
   const client = open()
   await waitFor(() => expect(client.isFetching()).toBe(0))
+  client.setQueryData(['termsAgreed'], true)
   let resolve!: (value: Response) => void
   vi.mocked(fetch).mockImplementation(() => new Promise((done) => { resolve = done }))
   const button = screen.getByRole('button', { name: '로그아웃' })
@@ -228,9 +229,11 @@ test('로그아웃 요청 중 버튼을 잠그고 성공한 뒤 나 캐시를 �
   expect(vi.mocked(fetch).mock.calls.filter(([path]) => path === '/api/auth/logout')).toHaveLength(1)
   expect(screen.queryByRole('link', { name: 'Google 계정으로 계속하기' })).not.toBeInTheDocument()
   expect(client.getQueryData(['me'])).toEqual(me)
+  expect(client.getQueryData(['termsAgreed'])).toBe(true)
   await act(async () => resolve(new Response(null, { status: 204 })))
   expect(await screen.findByRole('link', { name: 'Google 계정으로 계속하기' })).toBeVisible()
   expect(client.getQueryData(['me'])).toBeUndefined()
+  expect(client.getQueryData(['termsAgreed'])).toBe(false)
 })
 
 test.each(['서버', '연결'])('%s 로그아웃 실패는 계정을 유지하고 안내와 다시 시도를 보인다', async (failure) => {

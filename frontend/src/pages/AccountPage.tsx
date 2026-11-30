@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useOutletContext } from 'react-router-dom'
 import { ApiError, apiFetch, CONNECTION_ERROR_MESSAGE } from '../api/client'
 import type { Me } from '../api/useMe'
@@ -27,7 +27,15 @@ export default function AccountPage() {
   const navigate = useNavigate()
   const client = useQueryClient()
   const heading = useRef<HTMLHeadingElement>(null)
-  const [termsAgreed, setTermsAgreed] = useState(false)
+  // 화면을 떠나도 남기고, 새 앱의 QueryClient에서는 다시 미동의로 시작한다.
+  const termsAgreed = useSyncExternalStore(
+    useCallback((onChange) => client.getQueryCache().subscribe(onChange), [client]),
+    () => client.getQueryData<boolean>(['termsAgreed']) ?? false,
+  )
+  const setTermsAgreed = (value: boolean) => {
+    client.setQueryDefaults(['termsAgreed'], { gcTime: Infinity })
+    client.setQueryData(['termsAgreed'], value)
+  }
   const submitting = useRef(false)
   const screen = screens[me.status]
   const joining = me.status === 'NOT_JOINED'
@@ -38,6 +46,7 @@ export default function AccountPage() {
       })
       : apiFetch<void>('/auth/logout', { method: 'POST' }),
     onSuccess: async (result, action) => {
+      setTermsAgreed(false)
       await client.cancelQueries({ queryKey: ['me'], exact: true })
       if (action === 'join') {
         client.setQueryData(['me'], result)
@@ -61,6 +70,7 @@ export default function AccountPage() {
 
   const submit = (action: Action) => {
     if (submitting.current || (action === 'join' && !termsAgreed)) return
+    if (action === 'switch') setTermsAgreed(false)
     submitting.current = true
     mutation.mutate(action)
   }

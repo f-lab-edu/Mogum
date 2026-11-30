@@ -1,7 +1,13 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import App from '../App'
+import { createAuthQueryClient } from '../api/queryClient'
 import { openGoogleLogin } from '../lib/authNavigation'
+
+vi.mock('../api/queryClient', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../api/queryClient')>()
+  return { ...actual, createAuthQueryClient: vi.fn(actual.createAuthQueryClient) }
+})
 
 vi.mock('../lib/authNavigation', async (importOriginal) => ({
   ...await importOriginal<typeof import('../lib/authNavigation')>(),
@@ -24,9 +30,131 @@ function open(status = 'NOT_JOINED', path = '/join') {
 }
 
 afterEach(() => {
+  vi.mocked(createAuthQueryClient).mock.results.forEach(({ value }) => value?.clear())
   vi.unstubAllGlobals()
   vi.clearAllMocks()
   sessionStorage.clear()
+})
+
+async function visit(path: string) {
+  await act(async () => {
+    window.history.pushState(null, '', path)
+    window.dispatchEvent(new PopStateEvent('popstate'))
+  })
+}
+
+test.each([
+  ['약관 보기', '/terms', '이용약관'],
+  ['처리방침 보기', '/privacy', '개인정보처리방침'],
+].flatMap(([label, path, title]) => ['돌아가기', '브라우저 뒤로 가기'].map((back) => [label, path, title, back])))('%s에서 %s를 읽고 %s 화면의 %s로 오면 동의와 가입 가능 상태를 유지한다', async (label, path, title, back) => {
+  open()
+  fireEvent.click(await screen.findByRole('checkbox', { name: '이용약관에 동의해요' }))
+  fireEvent.click(screen.getByRole('link', { name: label }))
+  await waitFor(() => {
+    expect(window.location.pathname).toBe(path)
+    expect(screen.getByRole('heading', { name: title })).toHaveFocus()
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+  })
+  if (back === '돌아가기') fireEvent.click(screen.getByRole('link', { name: back }))
+  else await act(async () => window.history.back())
+  await waitFor(() => {
+    expect(window.location.pathname).toBe('/join')
+    expect(screen.getByRole('heading', { name: '머금 가입' })).toHaveFocus()
+    expect(screen.getByRole('checkbox', { name: '이용약관에 동의해요' })).toBeChecked()
+    expect(screen.getByRole('button', { name: '가입' })).toBeEnabled()
+  })
+})
+
+test('새 앱을 열면 이전 앱 메모리의 동의를 쓰지 않는다', async () => {
+  const view = open()
+  fireEvent.click(await screen.findByRole('checkbox', { name: '이용약관에 동의해요' }))
+  view.unmount()
+  open()
+  await waitFor(() => {
+    expect(screen.getByRole('checkbox', { name: '이용약관에 동의해요' })).not.toBeChecked()
+    expect(screen.getByRole('button', { name: '가입' })).toBeDisabled()
+  })
+})
+
+test('약관을 기본 캐시 보관 시간보다 오래 읽어도 동의를 유지한다', async () => {
+  open()
+  const checkbox = await screen.findByRole('checkbox', { name: '이용약관에 동의해요' })
+  vi.useFakeTimers()
+  try {
+    fireEvent.click(checkbox)
+    fireEvent.click(screen.getByRole('link', { name: '약관 보기' }))
+    await act(async () => { await vi.advanceTimersByTimeAsync(6 * 60 * 1000) })
+  } finally {
+    vi.useRealTimers()
+  }
+  fireEvent.click(screen.getByRole('link', { name: '돌아가기' }))
+  await waitFor(() => {
+    expect(screen.getByRole('checkbox', { name: '이용약관에 동의해요' })).toBeChecked()
+    expect(screen.getByRole('button', { name: '가입' })).toBeEnabled()
+  })
+})
+
+test('가입 성공 뒤 나 캐시를 지우고 가입 전으로 돌아오면 동의를 지운다', async () => {
+  open()
+  fireEvent.click(await screen.findByRole('checkbox', { name: '이용약관에 동의해요' }))
+  vi.mocked(fetch).mockResolvedValue(response('BLOCKED'))
+  fireEvent.click(screen.getByRole('button', { name: '가입' }))
+  await screen.findByRole('heading', { name: '차단된 계정이에요' })
+  const client = vi.mocked(createAuthQueryClient).mock.results[0].value
+  await act(async () => client.removeQueries({ queryKey: ['me'], exact: true }))
+  vi.mocked(fetch).mockImplementation(() => Promise.resolve(response('NOT_JOINED')))
+  await visit('/join')
+  await waitFor(() => {
+    expect(screen.getByRole('checkbox', { name: '이용약관에 동의해요' })).not.toBeChecked()
+    expect(screen.getByRole('button', { name: '가입' })).toBeDisabled()
+  })
+})
+
+test('동의한 뒤 차단됨 상태에서 로그아웃하고 가입 전으로 돌아오면 동의를 지운다', async () => {
+  open()
+  fireEvent.click(await screen.findByRole('checkbox', { name: '이용약관에 동의해요' }))
+  fireEvent.click(screen.getByRole('link', { name: '처리방침 보기' }))
+  await screen.findByRole('heading', { name: '개인정보처리방침' })
+  vi.mocked(fetch).mockImplementation(() => Promise.resolve(response('BLOCKED')))
+  fireEvent.click(screen.getByRole('link', { name: '돌아가기' }))
+  const logout = await screen.findByRole('button', { name: '로그아웃' })
+  let finishLogout!: (value: Response) => void
+  vi.mocked(fetch).mockImplementation(() => new Promise((resolve) => { finishLogout = resolve }))
+  fireEvent.click(logout)
+  const client = vi.mocked(createAuthQueryClient).mock.results[0].value
+  await waitFor(() => {
+    expect(logout).toBeDisabled()
+    expect(client.getQueryData(['termsAgreed'])).toBe(true)
+  })
+  await act(async () => finishLogout(new Response(null, { status: 204 })))
+  await screen.findByRole('link', { name: 'Google 계정으로 계속하기' })
+  vi.mocked(fetch).mockImplementation(() => Promise.resolve(response('NOT_JOINED')))
+  await visit('/join')
+  await waitFor(() => {
+    expect(screen.getByRole('checkbox', { name: '이용약관에 동의해요' })).not.toBeChecked()
+    expect(screen.getByRole('button', { name: '가입' })).toBeDisabled()
+  })
+})
+
+test('다른 계정으로 로그인을 누르면 로그아웃 실패에도 앞 계정의 동의를 지운다', async () => {
+  open()
+  fireEvent.click(await screen.findByRole('checkbox', { name: '이용약관에 동의해요' }))
+  vi.mocked(fetch).mockResolvedValue(serverFailure())
+  fireEvent.click(screen.getByRole('button', { name: '다른 계정으로 로그인' }))
+  await screen.findByRole('alert')
+  await waitFor(() => {
+    expect(screen.getByRole('checkbox', { name: '이용약관에 동의해요' })).not.toBeChecked()
+    expect(screen.getByRole('button', { name: '가입' })).toBeDisabled()
+  })
+  vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 204 }))
+  fireEvent.click(screen.getByRole('button', { name: '다시 시도' }))
+  await waitFor(() => expect(openGoogleLogin).toHaveBeenCalledOnce())
+  vi.mocked(fetch).mockImplementation(() => Promise.resolve(response('NOT_JOINED')))
+  await visit('/join')
+  await waitFor(() => {
+    expect(screen.getByRole('checkbox', { name: '이용약관에 동의해요' })).not.toBeChecked()
+    expect(screen.getByRole('button', { name: '가입' })).toBeDisabled()
+  })
 })
 
 test('가입한 계정의 홈은 앱 틀 안에 스트릭과 오늘 복습·새로 배우기를 보인다', async () => {

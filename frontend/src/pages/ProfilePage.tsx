@@ -18,6 +18,7 @@ export default function ProfilePage() {
   const logout = useMutation({
     mutationFn: () => apiFetch<void>('/auth/logout', { method: 'POST' }),
     onSuccess: async () => {
+      client.setQueryData(['termsAgreed'], false)
       await client.cancelQueries({ queryKey: ['me'], exact: true })
       client.removeQueries({ queryKey: ['me'], exact: true })
       void navigate('/login', { replace: true })
