@@ -194,7 +194,7 @@
 
 ## 운영자 SQL
 
-요청받은 계정 지우기는 [sql/delete-account.sql](./sql/delete-account.sql)로 실행한다. 차단 · 차단 풀기 · 사용량 SQL 은 가입 열기 TASK step 3 에서 더한다.
+차단 · 차단 풀기 · 이메일로 ID 찾기 · 이번 달 사용량 보기 · 요청받은 계정 지우기는 아래 SQL 파일로 실행한다(ADR-199). 서버의 현재 릴리스(`/opt/mogum/current/deploy/sql/`)를 사용한다. 관리 화면은 두지 않는다.
 
 서버의 SSM 세션에서 먼저 root로 전환한다. 권한 전환은 이 블록만 실행한다.
 
@@ -202,7 +202,53 @@
 sudo -i
 ```
 
-전환 뒤 아래를 실행한다. `user_id=123`의 `123`을 확인한 사용자 ID로 바꾼다. `psql -v user_id=…`가 파일의 `:'user_id'`를 SQL 문자열로 안전하게 인용하고, SQL이 `bigint`로 바꾼다. 이메일로 대상을 고르지 않는다.
+전환 뒤 원하는 동작의 블록을 한 덩어리로 실행한다. `user_id=123`의 `123`을 확인한 사용자 ID로, `email=someone@example.com`을 찾을 이메일로 바꾼다. `psql -v`가 파일의 `:'user_id'` · `:'email'`을 SQL 문자열로 안전하게 인용하고, 사용자 ID는 SQL이 `bigint`로 바꾼다. 변경 대상은 사용자 ID로 고른다.
+
+**차단** — [sql/block-account.sql](./sql/block-account.sql). `ACTIVE`를 `BLOCKED`로 바꾼다. 세션 · 작업 · 크레딧과 학습 기록은 보존하고 다음 요청부터 막힌다. 이미 받은 작업은 끝까지 만든다. 이미 차단돼 있으면 `UPDATE 0`이다.
+
+```bash
+postgres=$(docker ps --filter label=com.docker.compose.project=mogum \
+  --filter label=com.docker.compose.service=postgres --format '{{.ID}}')
+[[ -n $postgres && $postgres != *$'\n'* ]] || exit 1
+docker exec -i "$postgres" sh -c \
+  'psql -X -v ON_ERROR_STOP=1 -v user_id=123 -U "$POSTGRES_USER" -d mogum -f -' \
+  < /opt/mogum/current/deploy/sql/block-account.sql
+```
+
+**차단 풀기** — [sql/unblock-account.sql](./sql/unblock-account.sql). `BLOCKED`를 `ACTIVE`로 바꾼다. 잔액 · 크레딧 기록 · 다음에 채우는 때는 바꾸지 않는다. 밀린 주기는 서버가 다음 새벽 4시에 한 번 채운다. 이미 가입 상태면 `UPDATE 0`이다.
+
+```bash
+postgres=$(docker ps --filter label=com.docker.compose.project=mogum \
+  --filter label=com.docker.compose.service=postgres --format '{{.ID}}')
+[[ -n $postgres && $postgres != *$'\n'* ]] || exit 1
+docker exec -i "$postgres" sh -c \
+  'psql -X -v ON_ERROR_STOP=1 -v user_id=123 -U "$POSTGRES_USER" -d mogum -f -' \
+  < /opt/mogum/current/deploy/sql/unblock-account.sql
+```
+
+**이메일로 ID 찾기** — [sql/find-account.sql](./sql/find-account.sql). 삭제 요청을 받았을 때 해당 이메일의 사용자 ID · 상태 · 가입한 때(`created_at`)를 조회한다. 찾은 ID와 차단 상태를 확인한 뒤 지운다. 데이터를 바꾸지 않는다.
+
+```bash
+postgres=$(docker ps --filter label=com.docker.compose.project=mogum \
+  --filter label=com.docker.compose.service=postgres --format '{{.ID}}')
+[[ -n $postgres && $postgres != *$'\n'* ]] || exit 1
+docker exec -i "$postgres" sh -c \
+  'psql -X -v ON_ERROR_STOP=1 -v email=someone@example.com -U "$POSTGRES_USER" -d mogum -f -' \
+  < /opt/mogum/current/deploy/sql/find-account.sql
+```
+
+**이번 달 사용량** — [sql/usage.sql](./sql/usage.sql). 첫 결과는 서비스 전체 사용량, 다음 결과는 많이 쓴 계정 위 20개의 사용자 ID · 상태 · 사용량이다. 한국 시간 1일 새벽 4시부터 다음 달 1일 새벽 4시 전까지 `CONSUME` · `RESTORE`의 `amount` 합을 음수로 바꾼다. 채움은 빠지고, 두 결과는 같은 스냅샷으로 읽는다. 상한은 서버 설정 `app.credit.service-monthly-limit`이므로 그 값에서 전체 사용량을 빼 남은 양을 본다. 데이터를 바꾸지 않는다.
+
+```bash
+postgres=$(docker ps --filter label=com.docker.compose.project=mogum \
+  --filter label=com.docker.compose.service=postgres --format '{{.ID}}')
+[[ -n $postgres && $postgres != *$'\n'* ]] || exit 1
+docker exec -i "$postgres" sh -c \
+  'psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d mogum -f -' \
+  < /opt/mogum/current/deploy/sql/usage.sql
+```
+
+**요청받은 계정 지우기** — [sql/delete-account.sql](./sql/delete-account.sql). 차단된(`BLOCKED`) 계정만 탈퇴와 같은 범위를 한 트랜잭션에서 지운다([02 §8.6](../docs/02-domain-data.md#86-지우는-순서)). 작업 행을 먼저 ID 순서로 잠근 뒤 사용자 행을 잠그고, 학습 · 복습 · 개념 · 작업 · 크레딧 기록과 모든 로그인 세션 · 사용자를 지운다. 호출 기록은 남기고 작업 · 사용자 연결만 FK의 `ON DELETE SET NULL`로 끊는다. 세션 속성은 기존 `ON DELETE CASCADE`로 함께 지워진다. 가입한(`ACTIVE`) 계정은 화면에서 탈퇴한다.
 
 ```bash
 postgres=$(docker ps --filter label=com.docker.compose.project=mogum \
@@ -213,13 +259,13 @@ docker exec -i "$postgres" sh -c \
   < /opt/mogum/current/deploy/sql/delete-account.sql
 ```
 
-현재 파일은 차단된(`BLOCKED`) 계정의 크레딧 기록 · 로그인 세션 · 사용자만 지운다. 가입한(`ACTIVE`) 계정은 탈퇴 흐름을 쓴다. 탈퇴와 같은 전체 지우기 범위로의 변경은 가입 열기 TASK step 3 에서 한다. 잠근 사용자 ID 뒤에 `DELETE n`이 위 순서로 나오고 마지막에 `COMMIT`이 나온다. 조건에 맞지 않으면 세 DELETE가 모두 0이다. 세션은 `spring_session.principal_name`이 사용자 ID의 문자열인 행만 지우며, `spring_session_attributes`는 V3의 `ON DELETE CASCADE` FK로 함께 지워진다. 오류가 나면 `ON_ERROR_STOP=1`로 psql이 종료되어 미커밋 트랜잭션 전체가 롤백된다.
+잠근 ID 뒤에 `DELETE n`이 순서대로 나오고 마지막에 `COMMIT`이 나온다. 대상이 없거나 차단 상태가 아니면 열두 DELETE가 모두 0이다. 세션은 `spring_session.principal_name`이 사용자 ID의 문자열인 행만 지운다. 오류가 나면 `ON_ERROR_STOP=1`로 psql이 종료되어 미커밋 트랜잭션 전체가 롤백된다.
 
-`OperatorSqlIntegrationTest`가 이 파일을 읽어 Testcontainers Postgres 안의 psql로 그대로 실행한다. 서버에서 실제 계정을 변경하는 운영 검증은 아직 수행하지 않았다.
+`OperatorSqlIntegrationTest`가 이 파일들을 읽어 Testcontainers Postgres 안의 psql로 그대로 실행한다. 서버에서 실제 계정을 변경하는 운영 검증은 아직 수행하지 않았다.
 
 ## 로컬 DB 도구로 접속(DBeaver 등)
 
-조회 · 확인은 운영자 컴퓨터의 DB 도구로 한다(ADR-191). Postgres는 서버의 `127.0.0.1:5432`에만 열려 있고 보안 그룹은 5432를 열지 않으므로, SSM 포트 포워딩으로 운영자 컴퓨터의 포트를 서버의 그 주소에 잇는다. SSH · 키 페어는 쓰지 않는다. 위 [운영자 SQL](#운영자-sql)의 계정 지우기는 DB 도구에서 손으로 쓰지 않고 그 절의 파일로 실행한다.
+조회 · 확인은 운영자 컴퓨터의 DB 도구로 한다(ADR-191). Postgres는 서버의 `127.0.0.1:5432`에만 열려 있고 보안 그룹은 5432를 열지 않으므로, SSM 포트 포워딩으로 운영자 컴퓨터의 포트를 서버의 그 주소에 잇는다. SSH · 키 페어는 쓰지 않는다. 차단 · 차단 풀기 · ID 찾기 · 사용량 보기 · 계정 지우기는 DB 도구에서 손으로 쓰지 않고 위 [운영자 SQL](#운영자-sql)의 `block-account.sql` · `unblock-account.sql` · `find-account.sql` · `usage.sql` · `delete-account.sql`로 실행한다.
 
 준비 — 처음 한 번:
 

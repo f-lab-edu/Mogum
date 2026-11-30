@@ -407,6 +407,7 @@ PostgreSQL 기준이다(ADR-152). 한 장으로 보는 그림은 [ERD](./ERD.md)
 - **탈퇴** — `generation_jobs` → `reviews` → `card_concepts` → `cards` → `materials` → `lessons` → `courses` → `roadmaps` → `concepts` → `credit_entries` → 로그인 세션 → `users`.
 - **사용자가 카드를 지울 때**(ADR-155) — `reviews` → `card_concepts` → `cards`.
 - **운영자가 계정을 지울 때**(ADR-059 · ADR-199) — 차단된 사람이 요청하면 지운다. 차단된 사람도 기록이 있어(ADR-194) 탈퇴와 같은 순서로 지운다. 정원제 때는 신청 중 · 거절됨인 계정을 `credit_entries` → 로그인 세션 → `users` 로 지웠다.
+  실행 파일: [`deploy/sql/delete-account.sql`](../deploy/sql/delete-account.sql).
 
 ### 8.7 값 목록
 
