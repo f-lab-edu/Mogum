@@ -1,0 +1,31 @@
+{
+  "project": "Mogum",
+  "phase": "13-open-signup",
+  "steps": [
+    {
+      "step": 0,
+      "name": "account-model",
+      "status": "pending"
+    },
+    {
+      "step": 1,
+      "name": "join-api",
+      "status": "pending"
+    },
+    {
+      "step": 2,
+      "name": "service-limit",
+      "status": "pending"
+    },
+    {
+      "step": 3,
+      "name": "operator-sql",
+      "status": "pending"
+    },
+    {
+      "step": 4,
+      "name": "signup-screens",
+      "status": "pending"
+    }
+  ]
+}
