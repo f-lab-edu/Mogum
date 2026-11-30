@@ -46,7 +46,14 @@
     {
       "step": 3,
       "name": "operator-sql",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-11-30T13:43:04+0900",
+      "summary": "운영 SQL 5개(차단·풀기·이메일 찾기·서울 1일 04시 월 사용량/상위 20개·BLOCKED 전체 삭제)와 실행 문서 정비; 작업→사용자 잠금·삭제 롤백·호출 기록 보존 등 OperatorSqlIntegrationTest 14개 및 전체 test 2885개·Spotless/Checkstyle 통과, SQL 단독 변경 시 test 재실행 확인",
+      "completed_at": "2026-11-30T14:01:17+0900",
+      "review_notes": [
+        "deploy/sql/usage.sql:6-26 — `month_start` · `month_bounds` CTE 가 두 쿼리에 똑같이 두 번 적혀 있다. 지금은 동작이 같다. 다만 경계 식을 고칠 때 한쪽만 바꿀 수 있다. 시험이 두 결과를 함께 확인하므로 급하지는 않다 → 경계를 `\\gset` 으로 한 번 구해 두 쿼리가 함께 쓰게 하는 정리를 고려한다.",
+        "deploy/sql/delete-account.sql:11 — 사용자 행을 상태와 관계없이 잠그므로 `ACTIVE` 대상으로 실행해도 그 사람의 작업 · 사용자 행을 잠깐 잠근다. 바뀌는 것은 없고, 이유는 주석에 있다. 운영자가 착각하지 않도록 README 의 「`ACTIVE` 면 DELETE 0」 설명과 함께 두면 충분하다."
+      ]
     },
     {
       "step": 4,
