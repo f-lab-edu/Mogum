@@ -129,26 +129,26 @@ class SecurityConfigurationIntegrationTest extends SecurityScenario {
 
 	@Test
 	@DisplayName("구글 신원 도우미의 세션은 주인 색인과 회원 행 없이 내 정보를 읽는다")
-	void readsNotAppliedSessionOverHttp() {
+	void readsNotJoinedSessionOverHttp() {
 		// given
-		var identity = new AccountPrincipal.NotApplied("google", "new-sub", "new@example.com", "새 이름");
+		var identity = new AccountPrincipal.NotJoined("google", "new-sub", "new@example.com", "새 이름");
 		var helper = new TestSessions(jdbcIndexedSessionRepository);
-		var cookie = helper.createNotApplied(identity);
+		var cookie = helper.createNotJoined(identity);
 
 		// when
 		var response = client(cookie).get().uri("/api/me").exchange();
 
 		// then
 		response.expectStatus().isOk().expectBody().json("""
-			{"data":{"status":"NOT_APPLIED","email":"new@example.com","name":"새 이름"}}
+			{"data":{"status":"NOT_JOINED","email":"new@example.com","name":"새 이름"}}
 			""", JsonCompareMode.STRICT);
 		assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM users", Integer.class)).isZero();
 		assertThat(jdbcTemplate.queryForObject("SELECT principal_name FROM spring_session WHERE session_id = ?",
 			String.class, helper.id(cookie))).isNull();
 
 		Session stored = jdbcIndexedSessionRepository.findById(helper.id(cookie));
-		assertThat(stored.getAttributeNames()).containsExactly(AccountPrincipal.NOT_APPLIED_SESSION_ATTRIBUTE);
-		assertThat((Object)stored.getAttribute(AccountPrincipal.NOT_APPLIED_SESSION_ATTRIBUTE)).isEqualTo(identity);
+		assertThat(stored.getAttributeNames()).containsExactly(AccountPrincipal.NOT_JOINED_SESSION_ATTRIBUTE);
+		assertThat((Object)stored.getAttribute(AccountPrincipal.NOT_JOINED_SESSION_ATTRIBUTE)).isEqualTo(identity);
 	}
 
 	@ParameterizedTest(name = "깨진 세션 {0}")
@@ -160,11 +160,11 @@ class SecurityConfigurationIntegrationTest extends SecurityScenario {
 
 		Session stored = jdbcSession;
 		if (condition.equals("wrong-type")) {
-			stored.setAttribute(AccountPrincipal.NOT_APPLIED_SESSION_ATTRIBUTE, "broken");
+			stored.setAttribute(AccountPrincipal.NOT_JOINED_SESSION_ATTRIBUTE, "broken");
 		}
 		if (condition.equals("blank-name") || condition.equals("mixed")) {
-			stored.setAttribute(AccountPrincipal.NOT_APPLIED_SESSION_ATTRIBUTE,
-				new AccountPrincipal.NotApplied("google", "sub", "me@example.com", condition.equals("blank-name")
+			stored.setAttribute(AccountPrincipal.NOT_JOINED_SESSION_ATTRIBUTE,
+				new AccountPrincipal.NotJoined("google", "sub", "me@example.com", condition.equals("blank-name")
 					? " " : "이름"));
 		}
 		if (condition.equals("mixed")) {

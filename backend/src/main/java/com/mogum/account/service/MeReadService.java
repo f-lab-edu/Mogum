@@ -20,8 +20,8 @@ public class MeReadService {
 
 	@Transactional(readOnly = true)
 	public MeResponse read(AccountPrincipal principal) {
-		if (principal instanceof AccountPrincipal.NotApplied identity) {
-			return new MeResponse("NOT_APPLIED", identity.email(), identity.name(), null);
+		if (principal instanceof AccountPrincipal.NotJoined identity) {
+			return new MeResponse("NOT_JOINED", identity.email(), identity.name(), null);
 		}
 
 		var member = (AccountPrincipal.Member)principal;

@@ -17,6 +17,7 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import jakarta.validation.ConstraintViolation;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -48,7 +49,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 		var descriptor = violation.getConstraintDescriptor();
 		var annotationType = descriptor.getAnnotation().annotationType();
 
-		if (annotationType == NotBlank.class || annotationType == NotNull.class) {
+		if (annotationType == NotBlank.class || annotationType == NotNull.class || annotationType == AssertTrue.class) {
 			return new FieldViolation(fieldError.getField(), FieldViolation.Reason.REQUIRED);
 		}
 		if (annotationType == Size.class && descriptor.getAttributes().get("max") instanceof Integer max

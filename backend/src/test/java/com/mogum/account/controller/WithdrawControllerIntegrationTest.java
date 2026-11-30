@@ -167,14 +167,14 @@ class WithdrawControllerIntegrationTest {
 	}
 
 	@ParameterizedTest(name = "상태={0}")
-	@ValueSource(strings = {"NOT_APPLIED", "BLOCKED", "ANONYMOUS"})
+	@ValueSource(strings = {"NOT_JOINED", "BLOCKED", "ANONYMOUS"})
 	@DisplayName("가입 전과 차단된 사람의 탈퇴는 계정 권한 오류이고 로그인하지 않은 탈퇴는 401이며 데이터를 보존한다")
 	void rejectsInactiveOrAnonymousWithdrawal(String status) {
 		// given
 		Cookie cookie = null;
 		var sessions = new TestSessions(jdbcIndexedSessionRepository);
-		if (status.equals("NOT_APPLIED")) {
-			cookie = sessions.createNotApplied(new AccountPrincipal.NotApplied("google", "new-sub",
+		if (status.equals("NOT_JOINED")) {
+			cookie = sessions.createNotJoined(new AccountPrincipal.NotJoined("google", "new-sub",
 				"new@example.com", "새 이름"));
 		} else if (!status.equals("ANONYMOUS")) {
 			var user = userRepository.save(UserFixtures.withStatus(UserFixtures.user("me@example.com"),
@@ -189,7 +189,7 @@ class WithdrawControllerIntegrationTest {
 		var response = client.post().uri("/api/account/withdraw").exchange();
 		// then
 		response.expectStatus().isEqualTo(status.equals("ANONYMOUS") ? 401 : 403).expectBody()
-			.jsonPath("$.code").isEqualTo(status.equals("ANONYMOUS") ? "UNAUTHORIZED" : "ACCOUNT_NOT_APPROVED");
+			.jsonPath("$.code").isEqualTo(status.equals("ANONYMOUS") ? "UNAUTHORIZED" : "ACCOUNT_NOT_ACTIVE");
 		assertThat(snapshot()).isEqualTo(before);
 		assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM spring_session", Integer.class))
 			.isEqualTo(sessionsBefore);

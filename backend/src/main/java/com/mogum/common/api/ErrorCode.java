@@ -4,11 +4,11 @@ import org.springframework.http.HttpStatus;
 
 /** MVC와 보안 필터가 공통 오류 응답에 싣는 오류 묶음. */
 public enum ErrorCode {
-	/** 인증이 없거나 세션 신원이 유효하지 않을 때, 신청 처리에서 회원 ID로 사용자를 찾지 못할 때 401로 반환한다. */
+	/** 인증이 없거나 세션 신원이 유효하지 않을 때, 가입 처리에서 회원 ID로 사용자를 찾지 못할 때 401로 반환한다. */
 	UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다"),
 
-	/** 신청 전 · 신청 · 거절됨인 사람이 허용된 계정 동작 밖의 API를 부르면 403으로 반환한다. */
-	ACCOUNT_NOT_APPROVED(HttpStatus.FORBIDDEN, "승인된 계정이 필요합니다"),
+	/** 가입 전 · 차단된 사람이 허용된 계정 동작 밖의 API를 부르면 403으로 반환한다. */
+	ACCOUNT_NOT_ACTIVE(HttpStatus.FORBIDDEN, "가입한 계정이 필요합니다"),
 
 	/** 보안 접근 거절 처리에서 CSRF 검증 실패로 분류되면 403으로 반환한다. */
 	CSRF_INVALID(HttpStatus.FORBIDDEN, "요청을 확인할 수 없습니다"),

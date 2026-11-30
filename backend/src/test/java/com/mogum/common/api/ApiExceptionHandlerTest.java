@@ -8,6 +8,9 @@ import java.util.Map;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.core.MethodParameter;
 import org.springframework.http.ResponseEntity;
@@ -30,6 +33,7 @@ import org.springframework.web.context.request.ServletWebRequest;
 
 import com.mogum.job.dto.JobReceiveRequest;
 
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -299,6 +303,24 @@ class ApiExceptionHandlerTest {
 		// @checkstyle:on
 	}
 
+	@ParameterizedTest(name = "동의 {0}")
+	@NullSource
+	@ValueSource(booleans = {false})
+	@DisplayName("동의 값의 NotNull과 AssertTrue 위반은 필수 칸 오류로 변환한다")
+	void returnsRequiredForMissingOrFalseAgreement(Boolean agreed) throws Exception {
+		// given
+		var exception = validationException(validate(new AgreementRequest(agreed)));
+
+		// when
+		var response = new ApiExceptionHandler().handleException(exception, webRequest());
+
+		// then
+		assertValidationResponse(response, """
+			{"code":"FIELD_INVALID","message":"입력을 확인해 주십시오",
+			"fields":[{"field":"termsAgreed","reason":"REQUIRED"}]}
+			""");
+	}
+
 	private MockMvcTester mvc(RuntimeException failure) {
 		return MockMvcTester.of(List.of(new Controllers.FailingController(failure)), builder -> builder
 			.setControllerAdvice(new ApiExceptionHandler())
@@ -357,6 +379,9 @@ class ApiExceptionHandlerTest {
 	// @checkstyle:off — 포매터가 빈 선언과 블록을 한 줄로 유지한다.
 	private void validationTarget(Object request) {}
 	// @checkstyle:on
+
+	record AgreementRequest(@NotNull @AssertTrue Boolean termsAgreed) {
+	}
 
 	record ValidationRequest(@NotBlank @Size(max = 5) String topic, @NotNull String purpose) {
 	}

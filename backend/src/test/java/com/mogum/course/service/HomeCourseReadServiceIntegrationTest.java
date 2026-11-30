@@ -190,7 +190,7 @@ class HomeCourseReadServiceIntegrationTest {
 		var result = client.get().uri(path).exchange();
 		// then
 		result.expectStatus().isForbidden().expectBody()
-			.jsonPath("$.code").isEqualTo("ACCOUNT_NOT_APPROVED");
+			.jsonPath("$.code").isEqualTo("ACCOUNT_NOT_ACTIVE");
 	}
 
 	private List<String> snapshot() {

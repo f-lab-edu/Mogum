@@ -79,12 +79,12 @@ class MeControllerTest {
 	}
 
 	@Test
-	@DisplayName("신청 전 사람은 세션 신원으로 상태와 이메일과 이름만 반환한다")
-	void returnsNotAppliedIdentity() {
+	@DisplayName("가입 전 사람은 세션 신원으로 상태와 이메일과 이름만 반환한다")
+	void returnsNotJoinedIdentity() {
 		// given
-		var identity = new AccountPrincipal.NotApplied("google", "sub", "new@example.com", "구글 이름");
+		var identity = new AccountPrincipal.NotJoined("google", "sub", "new@example.com", "구글 이름");
 		given(meReadService.read(identity))
-			.willReturn(new MeResponse("NOT_APPLIED", identity.email(), identity.name(), null));
+			.willReturn(new MeResponse("NOT_JOINED", identity.email(), identity.name(), null));
 		var securityContext = SecurityContextHolder.createEmptyContext();
 		securityContext.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(identity, null, List.of()));
 		SecurityContextHolder.setContext(securityContext);
@@ -94,7 +94,7 @@ class MeControllerTest {
 
 		// then
 		assertThat(result).hasStatusOk().bodyJson().isStrictlyEqualTo("""
-			{"data":{"status":"NOT_APPLIED","email":"new@example.com","name":"구글 이름"}}
+			{"data":{"status":"NOT_JOINED","email":"new@example.com","name":"구글 이름"}}
 			""");
 	}
 

@@ -259,7 +259,7 @@ class StreakReadServiceIntegrationTest {
 		var response = client.get().uri(path).exchange();
 		// then
 		response.expectStatus().isForbidden().expectBody().json(
-			"{\"code\":\"ACCOUNT_NOT_APPROVED\",\"message\":\"승인된 계정이 필요합니다\"}", JsonCompareMode.STRICT);
+			"{\"code\":\"ACCOUNT_NOT_ACTIVE\",\"message\":\"가입한 계정이 필요합니다\"}", JsonCompareMode.STRICT);
 	}
 
 	private Card card(long userId) {

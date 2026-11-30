@@ -14,16 +14,16 @@ import com.mogum.support.TestSessions;
 @IntegrationTest
 class SecurityConfigurationLogoutIntegrationTest extends SecurityScenario {
 	@ParameterizedTest(name = "세션 종류 {0}")
-	@ValueSource(strings = {"member", "not-applied"})
+	@ValueSource(strings = {"member", "not-joined"})
 	@DisplayName("로그아웃은 현재 세션만 삭제하고 보안 속성을 유지한 만료 쿠키를 준다")
 	void logsOutOnlyCurrentDevice(String kind) {
 		// given
 		var helper = new TestSessions(jdbcIndexedSessionRepository);
-		var identity = new AccountPrincipal.NotApplied("google", "sub", "new@example.com", "새 이름");
-		var cookie = kind.equals("member") ? session() : helper.createNotApplied(identity);
+		var identity = new AccountPrincipal.NotJoined("google", "sub", "new@example.com", "새 이름");
+		var cookie = kind.equals("member") ? session() : helper.createNotJoined(identity);
 		var second = kind.equals("member")
 			? helper.create(userRepository.findByProviderAndSubject("google", "session-sub").orElseThrow().getId())
-			: helper.createNotApplied(identity);
+			: helper.createNotJoined(identity);
 		var me = client(cookie).get().uri("/api/me").exchange().returnResult(String.class);
 		var token = me.getResponseCookies().getFirst("XSRF-TOKEN");
 		assertCsrfCookie(token);

@@ -51,17 +51,17 @@ public final class OAuthLoginHandler implements AuthenticationSuccessHandler, Au
 					response.sendRedirect(origin + "/");
 					log.info("login result=success userId={}", success.userId());
 				}
-				case LoginResult.NotApplied notApplied -> {
-					var identity = notApplied.account();
+				case LoginResult.NotJoined notJoined -> {
+					var identity = notJoined.account();
 					var session = resetSession(request);
-					session.setAttribute(AccountPrincipal.NOT_APPLIED_SESSION_ATTRIBUTE,
-						new AccountPrincipal.NotApplied(identity.provider(), identity.subject(),
+					session.setAttribute(AccountPrincipal.NOT_JOINED_SESSION_ATTRIBUTE,
+						new AccountPrincipal.NotJoined(identity.provider(), identity.subject(),
 							identity.email(), identity.name()));
 
 					// 다른 회원의 세션으로 계정을 바꾼 콜백에도 앞 회원 ID가 남지 않는다.
 					MDC.remove(RequestLogFilter.USER_ID);
 					response.sendRedirect(origin + "/");
-					log.info("login result=not_applied");
+					log.info("login result=not_joined");
 				}
 				case LoginResult.Rejected rejected -> fail(request, response, "login_failed",
 					switch (rejected.reason()) {

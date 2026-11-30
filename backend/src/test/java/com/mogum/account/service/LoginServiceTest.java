@@ -37,8 +37,8 @@ class LoginServiceTest {
 	}
 
 	@Test
-	@DisplayName("저장된 신원이 없으면 행을 만들지 않고 신청 전 신원을 반환한다")
-	void returnsNotAppliedWithoutCreatingUser() {
+	@DisplayName("저장된 신원이 없으면 행을 만들지 않고 가입 전 신원을 반환한다")
+	void returnsNotJoinedWithoutCreatingUser() {
 		// given
 		var users = new FakeUserRepository();
 		var login = new LoginService(users);
@@ -48,7 +48,7 @@ class LoginServiceTest {
 		var result = login.login(account);
 
 		// then
-		assertThat(result).isEqualTo(new LoginResult.NotApplied(account));
+		assertThat(result).isEqualTo(new LoginResult.NotJoined(account));
 		assertThat(users.count()).isZero();
 	}
 
@@ -76,7 +76,7 @@ class LoginServiceTest {
 
 	@ParameterizedTest(name = "제공자 [{0}] 식별자 [{1}]")
 	@CsvSource({"other-provider, shared", "Google, shared", "google, Shared", "google, other-sub"})
-	@DisplayName("같은 이메일이어도 제공자와 식별자가 정확히 일치하지 않으면 신청 전이다")
+	@DisplayName("같은 이메일이어도 제공자와 식별자가 정확히 일치하지 않으면 가입 전이다")
 	void requiresExactIdentityMatch(String provider, String subject) {
 		// given
 		var users = new FakeUserRepository();
@@ -88,7 +88,7 @@ class LoginServiceTest {
 		var result = login.login(account);
 
 		// then
-		assertThat(result).isEqualTo(new LoginResult.NotApplied(account));
+		assertThat(result).isEqualTo(new LoginResult.NotJoined(account));
 		assertThat(users.count()).isEqualTo(1);
 		assertThat(users.findByProviderAndSubject(provider, subject)).isEmpty();
 	}

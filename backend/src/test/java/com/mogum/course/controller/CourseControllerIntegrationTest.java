@@ -290,14 +290,14 @@ class CourseControllerIntegrationTest {
 	}
 
 	@ParameterizedTest(name = "계정={0}")
-	@ValueSource(strings = {"NOT_APPLIED", "BLOCKED", "ANONYMOUS"})
+	@ValueSource(strings = {"NOT_JOINED", "BLOCKED", "ANONYMOUS"})
 	@DisplayName("읽기 넷과 보내기 둘은 승인되지 않은 사람을 모두 막는다")
 	void requiresApproval(String status) {
 		// given
 		RestTestClient client;
-		if (status.equals("NOT_APPLIED")) {
-			var cookie = new TestSessions(jdbcIndexedSessionRepository).createNotApplied(
-				new AccountPrincipal.NotApplied("google", "subject", "me@example.com", "나"));
+		if (status.equals("NOT_JOINED")) {
+			var cookie = new TestSessions(jdbcIndexedSessionRepository).createNotJoined(
+				new AccountPrincipal.NotJoined("google", "subject", "me@example.com", "나"));
 			var sessionClient = testRequests.anonymous().mutate()
 				.defaultCookie(cookie.getName(), cookie.getValue()).build();
 			var token = sessionClient.get().uri("/api/me").exchange().returnResult()
@@ -319,7 +319,7 @@ class CourseControllerIntegrationTest {
 				.expectBody().json(status.equals("ANONYMOUS") ? """
 					{"code":"UNAUTHORIZED","message":"로그인이 필요합니다"}
 					""" : """
-					{"code":"ACCOUNT_NOT_APPROVED","message":"승인된 계정이 필요합니다"}
+					{"code":"ACCOUNT_NOT_ACTIVE","message":"가입한 계정이 필요합니다"}
 					""", JsonCompareMode.STRICT);
 		}
 		assertThat(state()).isEqualTo(before);

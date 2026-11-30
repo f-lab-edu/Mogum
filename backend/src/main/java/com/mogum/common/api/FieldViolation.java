@@ -6,7 +6,7 @@ public record FieldViolation(String field, Reason reason) {
 		/** @Size · @CodePointLength의 최댓값이나 작업 요청 글자 수 상한을 넘었을 때 쓴다. */
 		TOO_LONG,
 
-		/** @NotBlank · @NotNull 또는 작업 요청의 필수 값 · 빈 글 제약을 위반한 칸에 쓴다. */
+		/** @NotBlank · @NotNull · @AssertTrue 또는 작업 요청의 필수 값 · 빈 글 제약을 위반한 칸에 쓴다. */
 		REQUIRED,
 
 		/** 값 목록에 없는 요청 칸의 값에 쓴다. */

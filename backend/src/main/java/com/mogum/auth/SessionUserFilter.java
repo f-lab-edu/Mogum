@@ -20,7 +20,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 
-/** 인증은 요청 안에만 두고, JDBC 세션에는 회원 ID 또는 신청 전 구글 신원만 남긴다. */
+/** 인증은 요청 안에만 두고, JDBC 세션에는 회원 ID 또는 가입 전 구글 신원만 남긴다. */
 @RequiredArgsConstructor
 public final class SessionUserFilter extends OncePerRequestFilter {
 	private final UserRepository userRepository;
@@ -32,7 +32,7 @@ public final class SessionUserFilter extends OncePerRequestFilter {
 		var session = request.getSession(false);
 		if (session != null) {
 			Object owner = session.getAttribute(FindByIndexNameSessionRepository.PRINCIPAL_NAME_INDEX_NAME);
-			Object identity = session.getAttribute(AccountPrincipal.NOT_APPLIED_SESSION_ATTRIBUTE);
+			Object identity = session.getAttribute(AccountPrincipal.NOT_JOINED_SESSION_ATTRIBUTE);
 			AccountPrincipal principal = null;
 
 			if (owner != null && identity == null) {
@@ -42,7 +42,7 @@ public final class SessionUserFilter extends OncePerRequestFilter {
 					principal = new AccountPrincipal.Member(
 						user.getId(), user.getEmail(), user.getName(), user.getStatus());
 				}
-			} else if (owner == null && identity instanceof AccountPrincipal.NotApplied account
+			} else if (owner == null && identity instanceof AccountPrincipal.NotJoined account
 				&& "google".equals(account.provider()) && hasText(account.subject())
 				&& hasText(account.email()) && hasText(account.name())) {
 				principal = account;

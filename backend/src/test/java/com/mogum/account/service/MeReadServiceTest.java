@@ -48,16 +48,16 @@ class MeReadServiceTest {
 	}
 
 	@Test
-	@DisplayName("신청 전에는 세션 신원만 반환하고 회원을 만들지 않는다")
-	void readsNotAppliedIdentityWithoutCreatingUser() {
+	@DisplayName("가입 전에는 세션 신원만 반환하고 회원을 만들지 않는다")
+	void readsNotJoinedIdentityWithoutCreatingUser() {
 		// given
-		var identity = new AccountPrincipal.NotApplied("google", "sub", "new@example.com", "새 이름");
+		var identity = new AccountPrincipal.NotJoined("google", "sub", "new@example.com", "새 이름");
 
 		// when
 		var result = meReadService.read(identity);
 
 		// then
-		assertThat(result.status()).isEqualTo("NOT_APPLIED");
+		assertThat(result.status()).isEqualTo("NOT_JOINED");
 		assertThat(result.email()).isEqualTo(identity.email());
 		assertThat(result.name()).isEqualTo(identity.name());
 		assertThat(result.credit()).isNull();

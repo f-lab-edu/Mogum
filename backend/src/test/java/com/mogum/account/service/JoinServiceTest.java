@@ -24,7 +24,7 @@ import com.mogum.auth.AccountPrincipal;
 import com.mogum.config.CreditProperties;
 import com.mogum.config.TermsProperties;
 
-class ApplyServiceTest {
+class JoinServiceTest {
 	private final Clock clock = Clock.fixed(Instant.parse("2026-11-30T18:59:00Z"), ZoneOffset.UTC);
 	private final ApplicationContextRunner applicationContextRunner = new ApplicationContextRunner()
 		.withInitializer(new ConfigDataApplicationContextInitializer())
@@ -42,11 +42,11 @@ class ApplyServiceTest {
 				var credit = context.getBean(CreditProperties.class);
 				var users = new FakeUserRepository();
 				var entries = new FakeCreditEntryRepository();
-				var service = new ApplyService(users, entries, credit, context.getBean(TermsProperties.class), clock);
-				var identity = new AccountPrincipal.NotApplied("google", "new-sub", "new@example.com", "구글 이름");
+				var service = new JoinService(users, entries, credit, context.getBean(TermsProperties.class), clock);
+				var identity = new AccountPrincipal.NotJoined("google", "new-sub", "new@example.com", "구글 이름");
 
 				// when
-				var result = service.apply(identity);
+				var result = service.join(identity);
 
 				// then
 				assertThat(users.count()).isEqualTo(1);
@@ -75,14 +75,14 @@ class ApplyServiceTest {
 
 	@ParameterizedTest(name = "기존 상태 {0}")
 	@EnumSource(UserStatus.class)
-	@DisplayName("회원 ID로 다시 신청하면 현재 상태와 잔액과 신원을 보존한다")
+	@DisplayName("회원 ID로 다시 가입하면 현재 상태와 잔액과 신원을 보존한다")
 	void preservesExistingMember(UserStatus status) {
 		assertExistingAccountPreserved(status, false);
 	}
 
 	@ParameterizedTest(name = "기존 상태 {0}")
 	@EnumSource(UserStatus.class)
-	@DisplayName("옛 신청 전 세션으로 다시 신청해도 현재 회원과 채움 기록을 바꾸지 않는다")
+	@DisplayName("옛 가입 전 세션으로 다시 가입해도 현재 회원과 채움 기록을 바꾸지 않는다")
 	void preservesExistingIdentity(UserStatus status) {
 		assertExistingAccountPreserved(status, true);
 	}
@@ -94,11 +94,11 @@ class ApplyServiceTest {
 			var entries = new FakeCreditEntryRepository();
 			var existing = users.save(
 				UserFixtures.withStatus(UserFixtures.user("google", "stable-sub", "old@example.com"), status));
-			var service = new ApplyService(users, entries, context.getBean(CreditProperties.class),
+			var service = new JoinService(users, entries, context.getBean(CreditProperties.class),
 				context.getBean(TermsProperties.class), clock);
 
 			AccountPrincipal principal = identitySession
-				? new AccountPrincipal.NotApplied("google", "stable-sub", "changed@example.com", "바뀐 이름")
+				? new AccountPrincipal.NotJoined("google", "stable-sub", "changed@example.com", "바뀐 이름")
 				: new AccountPrincipal.Member(existing.getId(), "stale@example.com", "오래된 이름", UserStatus.ACTIVE);
 			int balance = existing.getCreditBalance();
 			var agreedAt = existing.getTermsAgreedAt();
@@ -106,7 +106,7 @@ class ApplyServiceTest {
 			var refillAt = existing.getCreditRefillAt();
 
 			// when
-			var result = service.apply(principal);
+			var result = service.join(principal);
 
 			// then
 			assertThat(result)

@@ -20,7 +20,7 @@ import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
-public class ApplyService {
+public class JoinService {
 	private final UserRepository userRepository;
 	private final CreditEntryRepository creditEntryRepository;
 	private final CreditProperties creditProperties;
@@ -28,11 +28,11 @@ public class ApplyService {
 	private final Clock clock;
 
 	@Transactional
-	public AccountPrincipal.Member apply(AccountPrincipal principal) {
+	public AccountPrincipal.Member join(AccountPrincipal principal) {
 		User user = switch (principal) {
 			case AccountPrincipal.Member member -> userRepository.findById(member.userId())
 				.orElseThrow(() -> new ApiException(ErrorCode.UNAUTHORIZED));
-			case AccountPrincipal.NotApplied identity -> {
+			case AccountPrincipal.NotJoined identity -> {
 				// 조회 전에 잠근다. 기다린 요청은 앞선 트랜잭션이 커밋한 행을 읽는다.
 				userRepository.lockIdentity(identity.provider(), identity.subject());
 				yield userRepository.findByProviderAndSubject(identity.provider(), identity.subject())

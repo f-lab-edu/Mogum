@@ -328,14 +328,14 @@ class JobControllerIntegrationTest {
 	}
 
 	@ParameterizedTest(name = "상태={0}")
-	@ValueSource(strings = {"NOT_APPLIED", "BLOCKED"})
-	@DisplayName("신청 전과 신청과 거절 계정은 네 작업 주소 모두 승인 게이트가 막는다")
+	@ValueSource(strings = {"NOT_JOINED", "BLOCKED"})
+	@DisplayName("가입 전과 차단된 계정은 네 작업 주소 모두 가입 게이트가 막는다")
 	void requiresActiveAccount(String status) {
 		// given
 		RestTestClient client;
-		if (status.equals("NOT_APPLIED")) {
+		if (status.equals("NOT_JOINED")) {
 			var cookie = new TestSessions(jdbcIndexedSessionRepository)
-				.createNotApplied(new AccountPrincipal.NotApplied("google", "sub", "me@example.com", "나"));
+				.createNotJoined(new AccountPrincipal.NotJoined("google", "sub", "me@example.com", "나"));
 			var sessionClient = testRequests.anonymous()
 				.mutate()
 				.defaultCookie(cookie.getName(), cookie.getValue())
@@ -359,7 +359,7 @@ class JobControllerIntegrationTest {
 		// when & then
 		for (var action : new String[] {"receive", "read", "retry", "discard"}) {
 			operation(client, action, 999L).expectStatus().isForbidden().expectBody().json("""
-				{"code":"ACCOUNT_NOT_APPROVED","message":"승인된 계정이 필요합니다"}
+				{"code":"ACCOUNT_NOT_ACTIVE","message":"가입한 계정이 필요합니다"}
 				""", JsonCompareMode.STRICT);
 		}
 		assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM generation_jobs", Integer.class)).isZero();
