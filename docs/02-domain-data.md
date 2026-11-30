@@ -208,7 +208,7 @@ PostgreSQL 기준이다(ADR-152). 한 장으로 보는 그림은 [ERD](./ERD.md)
 
 - LLM 이 만든 글(강의 제목 · 설명 · 개념 · 로드맵 설명 · 강의 자료 · 카드)에는 상한을 두지 않는다 — 출력 제한(ADR-119)이 묶는다. 코스 · 로드맵 제목은 LLM 이 만들 때도 100자를 넘으면 형식 검사 불합격이다. 구글이 준 `email` · `name` 에도 두지 않는다.
 - **값 목록** — `text` + `CHECK (칸 IN (…))`. 칸마다 값과 뜻은 [§8.7](#87-값-목록).
-- **제약 이름** — 기존 마이그레이션처럼 `{테이블}_{칸}_{key|check|not_blank|idx}`.
+- **제약 이름** — 기존 마이그레이션처럼 `{테이블}_{칸}_{key|check|not_blank|idx}`. 여러 칸에 걸린 제약은 칸 이름을 순서대로 잇는다(예: `users_terms_agreed_at_terms_version_check` — V13).
 - **지울 때**(ADR-156) — 연결(FK)은 기본 동작(`NO ACTION`)으로 두고 자식부터 지운다. **지워도 남기는 쪽이 지워지는 쪽을 가리키는 연결만** `ON DELETE SET NULL` 이다 — `cards.lesson_id` · `credit_entries.job_id` · `llm_calls.job_id` · `llm_calls.user_id`.
 - **입력 칸 묶음** — `roadmaps` · `courses` · `generation_jobs` 가 같은 칸을 쓴다(ADR-137).
 
@@ -420,7 +420,7 @@ PostgreSQL 기준이다(ADR-152). 한 장으로 보는 그림은 [ERD](./ERD.md)
 | `ACTIVE` | 가입 | 가입했다 — 머금을 쓴다. 차단을 풀어도 여기로 돌아온다 |
 | `BLOCKED` | 차단됨 | 운영자가 차단했다 — 「나」 · 로그아웃 말고는 쓰지 못하고 스스로 풀지 못한다. 기록은 남는다 |
 
-정원제 때의 값은 `APPLIED`(신청) · `APPROVED`(승인) · `REJECTED`(거절됨)였다 — 가입 열기 TASK 가 옮긴다(§8.2).
+정원제 때의 값은 `APPLIED`(신청) · `APPROVED`(승인) · `REJECTED`(거절됨)였다 — `V13__open_signup_account.sql` 이 옮겼다(§8.2).
 
 **`credit_entries.type`** — 크레딧이 움직인 까닭(ADR-166)
 

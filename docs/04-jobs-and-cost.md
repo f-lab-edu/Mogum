@@ -188,7 +188,7 @@
 |---|---|---|---|
 | 한 사람이 동시에 걸 수 있는 만들기 | 정한 수까지 — 만드는 중 · 차례를 기다리는 것을 모든 종류 함께 센다 | 받지 않는다 — 「만드는 중인 것이 많음」 | ADR-104 · ADR-116 |
 | 서비스 전체에서 동시에 만드는 수 | 워커 수의 합 | 차례를 기다린다 — 「차례를 기다리고 있어요」 | ADR-105 |
-| 서비스 전체에서 한 달에 쓰는 양 | 전체 상한까지 — §7 | 받지 않는다 — 다음 달까지(문구 · code 는 가입 열기 TASK) | ADR-196 |
+| 서비스 전체에서 한 달에 쓰는 양 | 전체 상한까지 — §7 | 받지 않는다 — 다음 달까지(`SERVICE_LIMIT_REACHED` — 05 §1.2) | ADR-196 |
 
 - 한 사람이 여럿을 걸 수 있게 한 것은 기다리는 화면을 떠나 다른 강의를 공부할 수 있게 하려는 것이다 — 새 강의를 열면 강의 자료를 만들어야 한다. 그래서 서비스 전체에 걸리는 만들기는 「가입한 사람 × 정한 수」까지다 — 정원을 풀어 상한이 없어졌고(ADR-192), 줄이 얼마나 길어지는지는 부하 테스트에서 본다([07 §4](./07-testing.md#4-부하-테스트)).
 - 한 사람이 건 수는 받을 때 DB 에서 세고, 같은 순간의 두 요청이 함께 넘지 않게 한다(ADR-133).
@@ -209,7 +209,7 @@
 | 한 주 몫 | 한 사람이 한 주에 배우기에 충분한 양 — 정원으로 나누지 않는다 | ADR-189 · ADR-197 |
 | 서비스 전체 상한 | 이번 달(한국 시간 1일 새벽 4시부터)의 씀 − 복구 합이 운영자의 한 달 예산을 크레딧으로 바꾼 값에 닿으면 새 만들기 · 다시 시도를 받지 않는다. 이미 받은 작업은 끝까지 만든다. 같은 순간의 요청은 잠그지 않아 동시에 받은 만큼 조금 넘을 수 있다 | ADR-133 · ADR-196 |
 | 보이는 곳 | 내 정보 탭에서만 — 남은 크레딧 · 다음에 채워지는 날 | ADR-113 |
-| 모자라면 | 받지 않는다 — 「크레딧 부족」, 다음에 채워지는 날과 함께. 전체 상한에 닿았을 때의 안내는 가입 열기 TASK 에서 정한다 | ADR-116 · ADR-196 |
+| 모자라면 | 받지 않는다 — 「크레딧 부족」, 다음에 채워지는 날과 함께. 전체 상한에 닿으면 「서비스 전체 상한」 — 다시 만들 수 있는 날(다음 달 1일)과 함께([05 §1.2](./05-api.md#12-오류--묶음-이름과-서버가-정한-문구)의 `SERVICE_LIMIT_REACHED`) | ADR-116 · ADR-196 |
 
 - 가입 열기 TASK step 2 구현: `CreditEntryRepository.sumUsageBetween(start, end)`가 서비스 전체 `CONSUME` · `RESTORE`의 `amount` 합을 음수로 바꿔 단일 집계 쿼리로 읽는다. `CreditLedger.consume`은 사람별 잔액을 먼저 검사한 뒤 `Clock`을 한 번 읽고 `SeoulClock.startOfMonth` · `startOfNextMonth`로 구한 범위의 사용량에 이번 양을 더해 상한을 검사한다. 합을 셀 때 잡는 잠금은 없고, 사용자별 잔액의 기존 행 잠금만 유지한다. 설정은 `app.credit.service-monthly-limit`(`CreditProperties.serviceMonthlyLimit()`), 0 이하면 기동을 거부한다.
 - 한 주 몫의 구현 설정은 `application.yml`의 `app.credit.weekly-amount` 한 곳이며 `config.CreditProperties.weeklyAmount`로 읽는다(ADR-189 — 처음에는 `monthly-amount`였다). 현재 임시 값은 §10대로 두고, 신청 서비스와 검증도 이 설정을 사용한다.
@@ -229,7 +229,7 @@
 - **서버가 꺼져 있던 때를 따라잡는다** — 서버가 뜰 때도 한 번 돈다. 여러 주기가 밀렸으면 한 번만 채우고, 다음에 채우는 때를 7일씩 옮겨 지금 뒤의 첫 새벽 4시로 맞춘다.
 - **여러 서버 · 여러 번 돌아도 사람마다 한 번** — 사람마다 사용자 행을 잠그고 「다음에 채우는 때가 지났는지」를 다시 확인한 뒤 바꾼다. 서버 메모리의 잠금 · 표시에 기대지 않는다(금지 22). 구현은 아래 `11-home-credits` step 1 문단.
 
-`11-home-credits` step 1 구현: `account.service.CreditRefillService.refillDue()`가 `Clock` 빈에서 지금 시각을 한 번 읽고, `UserRepository.findActiveIdsDueForRefill(now)`로 `ACTIVE`이고 `credit_refill_at <= now`인 ID 목록을 잠금 없이 읽는다. 목록 조회가 끝난 뒤 사용자마다 `TransactionTemplate`의 `REQUIRES_NEW` 트랜잭션을 연다. `findByIdForUpdate`로 사용자 행을 잠근 뒤 상태와 다음 때를 다시 확인하며, 삭제되었거나 조건이 바뀌었으면 건너뛴다. 맞으면 `User.refillCredits`의 잔액 · 다음 때 변경과 `CreditEntry.refill`의 차액 기록을 함께 커밋한다. 다음 때는 `account.domain.CreditRefillSchedule.nextRefillAt(Instant)`로 이전 시각의 서울 날짜(새벽 4시 경계)에 7일을 더한 새벽 4시를 구하며, 지금보다 뒤일 때까지 반복한다. `ApplyService`도 같은 메서드로 가입할 때의 다음 채움 시각을 구한다(가입 열기 TASK step 0). 엔티티 변경 감지와 JPA Auditing이 `updated_at`을 채운다.
+`11-home-credits` step 1 구현: `account.service.CreditRefillService.refillDue()`가 `Clock` 빈에서 지금 시각을 한 번 읽고, `UserRepository.findActiveIdsDueForRefill(now)`로 `ACTIVE`이고 `credit_refill_at <= now`인 ID 목록을 잠금 없이 읽는다. 목록 조회가 끝난 뒤 사용자마다 `TransactionTemplate`의 `REQUIRES_NEW` 트랜잭션을 연다. `findByIdForUpdate`로 사용자 행을 잠근 뒤 상태와 다음 때를 다시 확인하며, 삭제되었거나 조건이 바뀌었으면 건너뛴다. 맞으면 `User.refillCredits`의 잔액 · 다음 때 변경과 `CreditEntry.refill`의 차액 기록을 함께 커밋한다. 다음 때는 `account.domain.CreditRefillSchedule.nextRefillAt(Instant)`로 이전 시각의 서울 날짜(새벽 4시 경계)에 7일을 더한 새벽 4시를 구하며, 지금보다 뒤일 때까지 반복한다 — 이전 값이 새벽 4시가 아니어도 새벽 4시로 맞춰진다(지금 DB 의 값은 모두 새벽 4시다). `JoinService`도 같은 메서드로 가입할 때의 다음 채움 시각을 구한다(`13-open-signup` step 0 · 1). 엔티티 변경 감지와 JPA Auditing이 `updated_at`을 채운다.
 
 트리거는 `config.CreditRefillConfiguration.refillDue()`의 `@Scheduled(cron = "0 0 4 * * *", zone = "Asia/Seoul")`과 `ApplicationReadyEvent`다. `app.credit.refill-enabled`는 운영 기본 `true`이며 `false`면 설정 클래스와 두 트리거를 등록하지 않는다. 공용 `IntegrationTestConfiguration.OAuthInitializer`는 이 값을 `false`로 넣고 시험이 채움 메서드를 직접 부른다. 별도 잠금 라이브러리나 서버 메모리의 실행 표시는 없다.
 

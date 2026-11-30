@@ -21,7 +21,7 @@
 - 세션에는 누구인지만 둔다. 가입 · 차단됨은 요청마다 사용자에서 읽는다 — 운영자가 차단하거나 풀면 다음 요청부터 반영된다(ADR-194). 가입 전에는 구글 신원을 세션에만 잠시 둔다(ADR-154).
 - 기존 `1-auth` 의 구글 로그인과 DB 세션을 그대로 쓴다(ADR-146). 허용 목록은 신청 흐름으로 바꿨고(ADR-147), 가입 열기 TASK step 1에서 신청 흐름을 가입 흐름으로 다시 바꿨다(ADR-193).
 - **구글 로그인은 매번 계정을 고르게 한다** — 가입 화면의 「다른 계정으로 로그인」이 로그아웃 뒤 로그인을 다시 여는 것으로 끝난다(ADR-092 · 사용자 확인 2026-11-08).
-- **가입 전인 사람 · 차단된 사람은 「나」 읽기 · 가입(가입 전만) · 로그아웃만 쓴다** — 나머지 API 는 기본으로 막아, 뒤에 생기는 API 가 따로 막지 않아도 된다(ADR-193 · ADR-194 · 정원제 때의 규칙을 그대로 옮겼다 — 사용자 확인 2026-11-08). 막힌 요청은 `ACCOUNT_NOT_ACTIVE`(403)다 — 가입 열기 TASK 가 `ACCOUNT_NOT_APPROVED` 를 이 이름으로 바꾼다(§1.2). 「나」의 가입 전 값은 `NOT_JOINED` 다(정원제 때 `NOT_APPLIED`).
+- **가입 전인 사람 · 차단된 사람은 「나」 읽기 · 가입 · 로그아웃만 쓴다** — 나머지 API 는 기본으로 막아, 뒤에 생기는 API 가 따로 막지 않아도 된다(ADR-193 · ADR-194 · 정원제 때의 규칙을 그대로 옮겼다 — 사용자 확인 2026-11-08). 화면이 가입을 부르는 것은 가입 전뿐이고, 이미 가입한 사람(차단됨 포함)이 부르면 지금 상태를 그대로 돌려준다(§4). 막힌 요청은 `ACCOUNT_NOT_ACTIVE`(403)다 — `13-open-signup` step 1 이 `ACCOUNT_NOT_APPROVED` 를 이 이름으로 바꿨다(§1.2). 「나」의 가입 전 값은 `NOT_JOINED` 다(정원제 때 `NOT_APPLIED`).
 - 가입 열기 TASK step 1 구현: `AccountPrincipal.NotJoined`와 `LoginResult.NotJoined`가 가입 전 신원을 나타내며, 세션 속성은 `NOT_JOINED_SESSION_ATTRIBUTE`(`mogum.notJoinedAccount`)다. `SecurityConfiguration`은 인증된 사람에게 `GET /api/me` · `POST /api/account/join` · `POST /api/auth/logout`만 열고 나머지 `/api/**`는 `ACTIVE`만 허용한다. `SessionUserFilter`가 매 요청 `users`에서 상태를 읽는다.
 - 쿠키를 쓰므로 요청 위조를 막는 장치가 필요하다.
 
