@@ -345,7 +345,7 @@ class JobIntakeServiceTest {
 	}
 
 	private long user(int amount) {
-		var user = userRepository.save(UserFixtures.approved(
+		var user = userRepository.save(UserFixtures.active(
 			"me@example.com", amount, Instant.parse("2026-12-01T19:00:00Z")));
 		creditEntryRepository.save(CreditEntry.refill(user, amount));
 		return user.getId();

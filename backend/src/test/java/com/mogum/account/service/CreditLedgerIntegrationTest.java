@@ -209,7 +209,7 @@ class CreditLedgerIntegrationTest {
 	private Data prepare() {
 		return new TransactionTemplate(platformTransactionManager).execute(status -> {
 			var user = userRepository.save(
-				UserFixtures.approved("me@example.com", 10, testClock.instant().plusSeconds(30L * 86400)));
+				UserFixtures.active("me@example.com", 10, testClock.instant().plusSeconds(30L * 86400)));
 			creditEntryRepository.save(CreditEntry.refill(user, 10));
 
 			var input = new LearningInput("자바", Level.BEGINNER, null, Purpose.WORK, null, null);

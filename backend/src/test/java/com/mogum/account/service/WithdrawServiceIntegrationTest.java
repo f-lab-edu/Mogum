@@ -107,7 +107,7 @@ class WithdrawServiceIntegrationTest {
 	}
 
 	private long content(String email) {
-		var user = userRepository.save(UserFixtures.approved(email));
+		var user = userRepository.save(UserFixtures.active(email));
 		long userId = user.getId();
 		creditEntryRepository.save(CreditEntry.refill(user, 100));
 		var roadmap = roadmapRepository.save(RoadmapFixtures.roadmap(userId));

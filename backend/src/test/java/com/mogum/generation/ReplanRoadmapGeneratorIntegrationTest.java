@@ -360,7 +360,7 @@ class ReplanRoadmapGeneratorIntegrationTest {
 	}
 
 	private Roadmap roadmap(int count) {
-		var user = userRepository.save(UserFixtures.approved("me@example.com", 100,
+		var user = userRepository.save(UserFixtures.active("me@example.com", 100,
 			testClock.instant().plus(Duration.ofDays(30))));
 		creditEntryRepository.save(CreditEntry.refill(user, 100));
 		var input = new LearningInput("LEAKCHECK-topic", Level.OTHER, "LEAKCHECK-level", Purpose.OTHER,

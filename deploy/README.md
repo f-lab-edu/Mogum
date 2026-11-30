@@ -194,7 +194,7 @@
 
 ## 운영자 SQL
 
-신청 목록 · 승인 · 거절 · 거절 풀기 · 요청받은 계정 지우기는 [sql/](./sql/)의 다섯 파일로 실행한다(ADR-060). 승인 전에 **매번 신청 목록의 `approved_count`와 대상 ID · 이메일 · 이름 · 상태를 확인**하고, 승인 뒤에도 정원(운영자 포함 10명)을 지킨다. 정원 검사는 운영자가 하므로 승인 작업을 겹쳐 실행하지 않는다.
+요청받은 계정 지우기는 [sql/delete-account.sql](./sql/delete-account.sql)로 실행한다. 차단 · 차단 풀기 · 사용량 SQL 은 가입 열기 TASK step 3 에서 더한다.
 
 서버의 SSM 세션에서 먼저 root로 전환한다. 권한 전환은 이 블록만 실행한다.
 
@@ -202,60 +202,24 @@
 sudo -i
 ```
 
-전환 뒤 아래를 실행한다. [운영 확인 목록](#운영-확인-목록)과 같이 실행 중인 Postgres 컨테이너 안의 `psql -X … -d mogum`을 쓴다. SQL 파일은 서버의 현재 릴리스에서 표준 입력으로 전달하므로 컨테이너에 파일을 설치하거나 호스트에 psql을 설치할 필요가 없다.
+전환 뒤 아래를 실행한다. `user_id=123`의 `123`을 확인한 사용자 ID로 바꾼다. `psql -v user_id=…`가 파일의 `:'user_id'`를 SQL 문자열로 안전하게 인용하고, SQL이 `bigint`로 바꾼다. 이메일로 대상을 고르지 않는다.
 
 ```bash
 postgres=$(docker ps --filter label=com.docker.compose.project=mogum \
   --filter label=com.docker.compose.service=postgres --format '{{.ID}}')
 [[ -n $postgres && $postgres != *$'\n'* ]] || exit 1
 docker exec -i "$postgres" sh -c \
-  'psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d mogum -f -' \
-  < /opt/mogum/current/deploy/sql/list-applications.sql
-```
-
-이하 명령은 **하려는 동작 하나만 골라 실행**한다. 각 명령의 `user_id=123`에서 `123`을 목록에서 확인한 사용자 ID 하나로 바꾼다. `psql -v user_id=…`가 파일의 `:'user_id'`를 SQL 문자열로 안전하게 인용하고, SQL이 `bigint`로 바꾼다. 이메일로 대상을 고르지 않는다.
-
-승인(`APPLIED`만):
-
-```bash
-docker exec -i "$postgres" sh -c \
-  'psql -X -v ON_ERROR_STOP=1 -v user_id=123 -U "$POSTGRES_USER" -d mogum -f -' \
-  < /opt/mogum/current/deploy/sql/approve-account.sql
-```
-
-거절(`APPLIED`만):
-
-```bash
-docker exec -i "$postgres" sh -c \
-  'psql -X -v ON_ERROR_STOP=1 -v user_id=123 -U "$POSTGRES_USER" -d mogum -f -' \
-  < /opt/mogum/current/deploy/sql/reject-account.sql
-```
-
-거절 풀기(`REJECTED` → `APPLIED`):
-
-```bash
-docker exec -i "$postgres" sh -c \
-  'psql -X -v ON_ERROR_STOP=1 -v user_id=123 -U "$POSTGRES_USER" -d mogum -f -' \
-  < /opt/mogum/current/deploy/sql/reopen-application.sql
-```
-
-요청받은 계정 지우기(`APPLIED` · `REJECTED`만):
-
-```bash
-docker exec -i "$postgres" sh -c \
   'psql -X -v ON_ERROR_STOP=1 -v user_id=123 -U "$POSTGRES_USER" -d mogum -f -' \
   < /opt/mogum/current/deploy/sql/delete-account.sql
 ```
 
-변경 결과는 `UPDATE 1`(해당 사용자 변경), `UPDATE 0`(ID 없음 또는 상태 조건 불일치)으로 확인한다. 삭제는 잠근 사용자 ID 뒤에 `DELETE n`이 크레딧 기록 · 로그인 세션 · 사용자 순으로 나오고 마지막에 `COMMIT`이 나온다. 조건에 맞지 않으면 세 DELETE가 모두 0이다. 세션은 `spring_session.principal_name`이 사용자 ID의 문자열인 행만 지우며, `spring_session_attributes`는 V3의 `ON DELETE CASCADE` FK로 함께 지워진다. 삭제 도중 오류가 나면 `ON_ERROR_STOP=1`로 psql이 종료되어 연결의 미커밋 트랜잭션 전체가 롤백된다. 승인된 사람은 이 파일로 지우지 않고 탈퇴 흐름(TASK 12)을 쓴다.
+현재 파일은 차단된(`BLOCKED`) 계정의 크레딧 기록 · 로그인 세션 · 사용자만 지운다. 가입한(`ACTIVE`) 계정은 탈퇴 흐름을 쓴다. 탈퇴와 같은 전체 지우기 범위로의 변경은 가입 열기 TASK step 3 에서 한다. 잠근 사용자 ID 뒤에 `DELETE n`이 위 순서로 나오고 마지막에 `COMMIT`이 나온다. 조건에 맞지 않으면 세 DELETE가 모두 0이다. 세션은 `spring_session.principal_name`이 사용자 ID의 문자열인 행만 지우며, `spring_session_attributes`는 V3의 `ON DELETE CASCADE` FK로 함께 지워진다. 오류가 나면 `ON_ERROR_STOP=1`로 psql이 종료되어 미커밋 트랜잭션 전체가 롤백된다.
 
-승인은 상태 · 승인 시각 · 다음 채움 시각 · 수정 시각을 쓰고 크레딧이나 채움 기록은 바꾸지 않는다. 다음 채움은 서울 새벽 4시를 경계로 센 승인한 날 + 7일의 04:00이다. V9 의 기존 회원 이전은 그때의 30일 식이다(ADR-189 — 고치지 않는다). 상태 변경 파일은 `updated_at = now()`를 함께 쓴다. 계약은 [02 §8.2](../docs/02-domain-data.md#82-계정--크레딧) · [§8.6](../docs/02-domain-data.md#86-지우는-순서)를 따른다.
-
-`OperatorSqlIntegrationTest`가 이 파일들을 읽어 Testcontainers Postgres 안의 psql로 그대로 실행한다. 시각 경계 시험에서만 읽은 승인 파일의 `now()`를 고정 시각으로 바꿔 서울 03:59와 04:00을 확인한다. 서버에서 실제 계정을 변경하는 운영 검증은 아직 수행하지 않았다.
+`OperatorSqlIntegrationTest`가 이 파일을 읽어 Testcontainers Postgres 안의 psql로 그대로 실행한다. 서버에서 실제 계정을 변경하는 운영 검증은 아직 수행하지 않았다.
 
 ## 로컬 DB 도구로 접속(DBeaver 등)
 
-조회 · 확인은 운영자 컴퓨터의 DB 도구로 한다(ADR-191). Postgres는 서버의 `127.0.0.1:5432`에만 열려 있고 보안 그룹은 5432를 열지 않으므로, SSM 포트 포워딩으로 운영자 컴퓨터의 포트를 서버의 그 주소에 잇는다. SSH · 키 페어는 쓰지 않는다. 위 [운영자 SQL](#운영자-sql)의 승인 · 거절 · 거절 풀기 · 계정 지우기는 DB 도구에서 손으로 쓰지 않고 그 절의 파일로 실행한다.
+조회 · 확인은 운영자 컴퓨터의 DB 도구로 한다(ADR-191). Postgres는 서버의 `127.0.0.1:5432`에만 열려 있고 보안 그룹은 5432를 열지 않으므로, SSM 포트 포워딩으로 운영자 컴퓨터의 포트를 서버의 그 주소에 잇는다. SSH · 키 페어는 쓰지 않는다. 위 [운영자 SQL](#운영자-sql)의 계정 지우기는 DB 도구에서 손으로 쓰지 않고 그 절의 파일로 실행한다.
 
 준비 — 처음 한 번:
 

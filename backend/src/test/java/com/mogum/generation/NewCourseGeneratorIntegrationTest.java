@@ -378,7 +378,7 @@ class NewCourseGeneratorIntegrationTest {
 	}
 
 	private long receive(JobType type) {
-		var user = userRepository.save(UserFixtures.approved(
+		var user = userRepository.save(UserFixtures.active(
 			"me@example.com", 100, testClock.instant().plus(Duration.ofDays(30))));
 		creditEntryRepository.save(CreditEntry.refill(user, 100));
 		return jobIntakeService.receive(user.getId(), new JobRequest(type, null,

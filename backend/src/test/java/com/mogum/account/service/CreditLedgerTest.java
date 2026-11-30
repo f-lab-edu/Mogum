@@ -29,7 +29,7 @@ class CreditLedgerTest {
 	void consumesBalanceAndRecordsJob() {
 		// given
 		var user = userRepository.save(
-			UserFixtures.approved("me@example.com", 12, Instant.parse("2026-12-07T19:00:00Z")));
+			UserFixtures.active("me@example.com", 12, Instant.parse("2026-12-07T19:00:00Z")));
 		creditEntryRepository.save(CreditEntry.refill(user, 12));
 
 		// when
@@ -52,7 +52,7 @@ class CreditLedgerTest {
 	void rejectsInsufficientCreditWithSeoulRefillDate(String refillAt, String date) {
 		// given
 		var user = userRepository.save(
-			UserFixtures.approved("me@example.com", 3, Instant.parse(refillAt)));
+			UserFixtures.active("me@example.com", 3, Instant.parse(refillAt)));
 		creditEntryRepository.save(CreditEntry.refill(user, 3));
 
 		// when & then
@@ -70,7 +70,7 @@ class CreditLedgerTest {
 	void restoresLatestConsumeAfterRefill() {
 		// given
 		var user = userRepository.save(
-			UserFixtures.approved("me@example.com", 10, Instant.parse("2026-12-07T19:00:00Z")));
+			UserFixtures.active("me@example.com", 10, Instant.parse("2026-12-07T19:00:00Z")));
 		creditEntryRepository.save(CreditEntry.refill(user, 10));
 
 		creditLedger.consume(user.getId(), 71L, 2);
@@ -95,7 +95,7 @@ class CreditLedgerTest {
 	void skipsAlreadyRestoredJob() {
 		// given
 		var user = userRepository.save(
-			UserFixtures.approved("me@example.com", 10, Instant.parse("2026-12-07T19:00:00Z")));
+			UserFixtures.active("me@example.com", 10, Instant.parse("2026-12-07T19:00:00Z")));
 		creditEntryRepository.save(CreditEntry.refill(user, 10));
 
 		creditLedger.consume(user.getId(), 71L, 3);
@@ -114,7 +114,7 @@ class CreditLedgerTest {
 	void skipsConsumeBeforeLatestRefill() {
 		// given
 		var user = userRepository.save(
-			UserFixtures.approved("me@example.com", 10, Instant.parse("2026-12-07T19:00:00Z")));
+			UserFixtures.active("me@example.com", 10, Instant.parse("2026-12-07T19:00:00Z")));
 		creditEntryRepository.save(CreditEntry.refill(user, 10));
 
 		creditLedger.consume(user.getId(), 71L, 3);
@@ -133,9 +133,9 @@ class CreditLedgerTest {
 	void scopesRestoreToUserAndJob() {
 		// given
 		var user = userRepository.save(
-			UserFixtures.approved("me@example.com", 10, Instant.parse("2026-12-07T19:00:00Z")));
+			UserFixtures.active("me@example.com", 10, Instant.parse("2026-12-07T19:00:00Z")));
 		var other = userRepository.save(
-			UserFixtures.approved("other@example.com", 10, Instant.parse("2026-12-07T19:00:00Z")));
+			UserFixtures.active("other@example.com", 10, Instant.parse("2026-12-07T19:00:00Z")));
 		creditEntryRepository.save(CreditEntry.refill(user, 10));
 		creditEntryRepository.save(CreditEntry.refill(other, 10));
 
@@ -157,7 +157,7 @@ class CreditLedgerTest {
 	void rejectsNonPositiveConsume(int amount) {
 		// given
 		var user = userRepository.save(
-			UserFixtures.approved("me@example.com", 10, Instant.parse("2026-12-07T19:00:00Z")));
+			UserFixtures.active("me@example.com", 10, Instant.parse("2026-12-07T19:00:00Z")));
 
 		// when & then
 		assertThatThrownBy(() -> creditLedger.consume(user.getId(), 71L, amount))

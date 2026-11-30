@@ -252,7 +252,7 @@ class JobRunnerRoadmapDeletionIntegrationTest {
 	}
 
 	private Target target(JobType type) {
-		var user = userRepository.save(UserFixtures.approved("me@example.com"));
+		var user = userRepository.save(UserFixtures.active("me@example.com"));
 		creditEntryRepository.save(CreditEntry.refill(user, 100));
 		var roadmap = roadmapRepository.save(RoadmapFixtures.withStatus(
 			RoadmapFixtures.roadmap(user.getId()), RoadmapStatus.IN_PROGRESS));

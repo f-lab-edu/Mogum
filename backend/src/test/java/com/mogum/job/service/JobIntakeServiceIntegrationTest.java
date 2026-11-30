@@ -424,7 +424,7 @@ class JobIntakeServiceIntegrationTest {
 
 	private long user(int amount) {
 		return new TransactionTemplate(platformTransactionManager).execute(status -> {
-			var user = userRepository.save(UserFixtures.approved(
+			var user = userRepository.save(UserFixtures.active(
 				"user" + userCount() + "@example.com", amount, testClock.instant().plusSeconds(30L * 86400)));
 			creditEntryRepository.save(CreditEntry.refill(user, amount));
 			return user.getId();

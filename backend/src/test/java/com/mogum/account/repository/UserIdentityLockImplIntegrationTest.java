@@ -103,7 +103,7 @@ class UserIdentityLockImplIntegrationTest {
 				// 같은 세션은 ID 회전 때문에 응답 계약이 없다. 행과 기록만 검증한다.
 				if (separateSessions) {
 					assertThat(response.getStatus().value()).isEqualTo(200);
-					assertThat(response.getResponseBody()).contains("\"status\":\"APPLIED\"");
+					assertThat(response.getResponseBody()).contains("\"status\":\"ACTIVE\"");
 					assertThat(response.getResponseCookies().getFirst("SESSION")).isNotNull();
 				}
 			}

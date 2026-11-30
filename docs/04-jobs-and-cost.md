@@ -221,13 +221,13 @@
 
 ## 8. 서버가 정해진 때 하는 일
 
-**지금까지 정한 것은 크레딧 채우기 하나다**(ADR-110 · ADR-173) — 매일 새벽 4시에 다음에 채우는 때(`credit_refill_at`)가 지난 가입한(`ACTIVE`) 사람을 한 주 몫으로 다시 맞추고, 그 때를 7일 뒤로 옮긴다(ADR-175 · ADR-189 · ADR-193). 첫 몫은 가입할 때 넣으므로 이 일이 채우지 않는다. 차단된 사람은 건너뛰고, 풀린 뒤 다음 실행에서 밀린 주기를 한 번 채운다(ADR-194). 아래 구현 문단은 정원제 때의 코드(`APPROVED`)다 — 가입 열기 TASK 에서 바꾼다. 서버가 여러 대여도 한 번만 일어나게 한다(ADR-133).
+**지금까지 정한 것은 크레딧 채우기 하나다**(ADR-110 · ADR-173) — 매일 새벽 4시에 다음에 채우는 때(`credit_refill_at`)가 지난 가입한(`ACTIVE`) 사람을 한 주 몫으로 다시 맞추고, 그 때를 7일 뒤로 옮긴다(ADR-175 · ADR-189 · ADR-193). 첫 몫은 가입할 때 넣으므로 이 일이 채우지 않는다. 차단된 사람은 건너뛰고, 풀린 뒤 다음 실행에서 밀린 주기를 한 번 채운다(ADR-194). 서버가 여러 대여도 한 번만 일어나게 한다(ADR-133).
 
 - **금액이 0 · 음수여도 채움 기록을 남긴다** — 크레딧 복구 조건(ADR-166)이 마지막 채움 기록으로 주기를 가른다. 한 주 몫을 낮추면 잔액이 몫보다 많은 사람은 음수로 맞춰진다.
 - **서버가 꺼져 있던 때를 따라잡는다** — 서버가 뜰 때도 한 번 돈다. 여러 주기가 밀렸으면 한 번만 채우고, 다음에 채우는 때를 7일씩 옮겨 지금 뒤의 첫 새벽 4시로 맞춘다.
 - **여러 서버 · 여러 번 돌아도 사람마다 한 번** — 사람마다 사용자 행을 잠그고 「다음에 채우는 때가 지났는지」를 다시 확인한 뒤 바꾼다. 서버 메모리의 잠금 · 표시에 기대지 않는다(금지 22). 구현은 아래 `11-home-credits` step 1 문단.
 
-`11-home-credits` step 1 구현: `account.service.CreditRefillService.refillDue()`가 `Clock` 빈에서 지금 시각을 한 번 읽고, `UserRepository.findApprovedIdsDueForRefill(now)`로 `APPROVED`이고 `credit_refill_at <= now`인 ID 목록을 잠금 없이 읽는다. 목록 조회가 끝난 뒤 사용자마다 `TransactionTemplate`의 `REQUIRES_NEW` 트랜잭션을 연다. `findByIdForUpdate`로 사용자 행을 잠근 뒤 상태와 다음 때를 다시 확인하며, 삭제되었거나 조건이 바뀌었으면 건너뛴다. 맞으면 `User.refillCredits`의 잔액 · 다음 때 변경과 `CreditEntry.refill`의 차액 기록을 함께 커밋한다. 다음 때는 이전 값을 `Asia/Seoul`로 바꾸고 날짜에 7일씩 더해 지금보다 뒤의 첫 시각을 고른다. 엔티티 변경 감지와 JPA Auditing이 `updated_at`을 채운다.
+`11-home-credits` step 1 구현: `account.service.CreditRefillService.refillDue()`가 `Clock` 빈에서 지금 시각을 한 번 읽고, `UserRepository.findActiveIdsDueForRefill(now)`로 `ACTIVE`이고 `credit_refill_at <= now`인 ID 목록을 잠금 없이 읽는다. 목록 조회가 끝난 뒤 사용자마다 `TransactionTemplate`의 `REQUIRES_NEW` 트랜잭션을 연다. `findByIdForUpdate`로 사용자 행을 잠근 뒤 상태와 다음 때를 다시 확인하며, 삭제되었거나 조건이 바뀌었으면 건너뛴다. 맞으면 `User.refillCredits`의 잔액 · 다음 때 변경과 `CreditEntry.refill`의 차액 기록을 함께 커밋한다. 다음 때는 `account.domain.CreditRefillSchedule.nextRefillAt(Instant)`로 이전 시각의 서울 날짜(새벽 4시 경계)에 7일을 더한 새벽 4시를 구하며, 지금보다 뒤일 때까지 반복한다. `ApplyService`도 같은 메서드로 가입할 때의 다음 채움 시각을 구한다(가입 열기 TASK step 0). 엔티티 변경 감지와 JPA Auditing이 `updated_at`을 채운다.
 
 트리거는 `config.CreditRefillConfiguration.refillDue()`의 `@Scheduled(cron = "0 0 4 * * *", zone = "Asia/Seoul")`과 `ApplicationReadyEvent`다. `app.credit.refill-enabled`는 운영 기본 `true`이며 `false`면 설정 클래스와 두 트리거를 등록하지 않는다. 공용 `IntegrationTestConfiguration.OAuthInitializer`는 이 값을 `false`로 넣고 시험이 채움 메서드를 직접 부른다. 별도 잠금 라이브러리나 서버 메모리의 실행 표시는 없다.
 

@@ -130,7 +130,7 @@ class ApplyControllerIntegrationTest {
 		var response = client.post().uri("/api/account/apply").exchange();
 
 		// then
-		String credit = status == UserStatus.APPROVED
+		String credit = status == UserStatus.ACTIVE
 			? ",\"credit\":{\"balance\":100,\"nextRefillDate\":\"2026-12-08\"}" : "";
 		response.expectStatus().isOk().expectBody().json("""
 			{"data":{"status":"%s","email":"existing@example.com","name":"existing"%s}}
@@ -235,8 +235,9 @@ class ApplyControllerIntegrationTest {
 	}
 
 	private String expectedApplied() {
-		return "{\"data\":{\"status\":\"APPLIED\",\"email\":\"" + notApplied.email() + "\",\"name\":\""
-			+ notApplied.name() + "\"}}";
+		return "{\"data\":{\"status\":\"ACTIVE\",\"email\":\"" + notApplied.email() + "\",\"name\":\""
+			+ notApplied.name() + "\",\"credit\":{\"balance\":" + creditProperties.weeklyAmount()
+			+ ",\"nextRefillDate\":\"2026-11-15\"}}}";
 	}
 
 	private void assertApplied(EntityExchangeResult<String> response) {

@@ -85,7 +85,7 @@ class CourseControllerDeletionIntegrationTest {
 	@DisplayName("작업부터 코스까지 지우고 카드의 학습과 개념 및 비용 기록은 연결만 끊어 보존한다")
 	void deletesCourseContentWhilePreservingMemoryAndAccounting() {
 		// given
-		var user = userRepository.save(UserFixtures.approved("me@example.com"));
+		var user = userRepository.save(UserFixtures.active("me@example.com"));
 		long userId = user.getId();
 		creditEntryRepository.save(CreditEntry.refill(user, 100));
 		var course = CourseFixtures.single(userId);

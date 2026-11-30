@@ -112,7 +112,7 @@ class SecurityConfigurationIntegrationTest extends SecurityScenario {
 	}
 
 	@Test
-	@DisplayName("현재 회원 응답은 상태와 이메일과 이름만 반환한다")
+	@DisplayName("현재 회원 응답은 상태와 신원 및 크레딧을 반환한다")
 	void returnsPublicFields() {
 		// given
 		var cookie = session();
@@ -122,7 +122,8 @@ class SecurityConfigurationIntegrationTest extends SecurityScenario {
 
 		// then
 		response.expectStatus().isOk().expectBody().json("""
-			{"data":{"status":"APPLIED","email":"session@example.com","name":"session"}}
+			{"data":{"status":"ACTIVE","email":"session@example.com","name":"session",
+			"credit":{"balance":100,"nextRefillDate":"2026-12-08"}}}
 			""", JsonCompareMode.STRICT);
 	}
 
@@ -183,20 +184,13 @@ class SecurityConfigurationIntegrationTest extends SecurityScenario {
 	}
 
 	@ParameterizedTest(name = "변경 후 상태 {0}")
-	@ValueSource(strings = {"APPLIED", "APPROVED", "REJECTED"})
+	@ValueSource(strings = {"ACTIVE", "BLOCKED"})
 	@DisplayName("같은 세션의 상태는 DB에서 매 요청 다시 읽는다")
 	void reloadsUserStatus(String status) {
 		// given
 		var cookie = session();
-		client(cookie).get().uri("/api/me").exchange().expectBody().jsonPath("$.data.status").isEqualTo("APPLIED");
-		// @checkstyle:off — 텍스트 블록의 공백 들여쓰기를 보존한다.
-		jdbcTemplate.update("""
-			UPDATE users SET status = ?,
-			    approved_at = CASE WHEN ? = 'APPROVED' THEN now() END,
-			    credit_refill_at = CASE WHEN ? = 'APPROVED' THEN now() + interval '30 days' END,
-			    updated_at = now()
-			""", status, status, status);
-		// @checkstyle:on
+		client(cookie).get().uri("/api/me").exchange().expectBody().jsonPath("$.data.status").isEqualTo("ACTIVE");
+		jdbcTemplate.update("UPDATE users SET status = ?, updated_at = now()", status);
 
 		// when
 		var response = client(cookie).get().uri("/api/me").exchange();

@@ -101,7 +101,7 @@ class OAuthLoginHandlerIntegrationTest extends OAuthScenario {
 		String sessionCookie = cookiePair(sessionHeader);
 		var row = jdbcTemplate.queryForMap("SELECT id, status FROM users WHERE provider = 'google' AND subject = ?",
 			sub);
-		assertThat(row.get("status")).isEqualTo("APPLIED");
+		assertThat(row.get("status")).isEqualTo("ACTIVE");
 		assertIdOnly(sessionCookie, row.get("id").toString());
 		assertThat(count("users")).isEqualTo(usersBefore + 1);
 		assertThat(count("spring_session")).isEqualTo(sessionsBefore + 1);
@@ -170,7 +170,7 @@ class OAuthLoginHandlerIntegrationTest extends OAuthScenario {
 		userRepository.save(UserFixtures.user("google", sub, email));
 		var first = callback(start(null), "ok", null);
 		var oldCookie = cookiePair(cookieHeader(first, "SESSION"));
-		jdbcTemplate.update("UPDATE users SET status = 'REJECTED', updated_at = now()");
+		jdbcTemplate.update("UPDATE users SET status = 'BLOCKED', updated_at = now()");
 		email = "changed@example.com";
 		name = "changed Google name";
 		var second = callback(start(oldCookie), "ok", oldCookie);
@@ -185,7 +185,7 @@ class OAuthLoginHandlerIntegrationTest extends OAuthScenario {
 		if (which.equals("new")) {
 			var body = new ObjectMapper().readTree(response.getResponseBody()).get("data");
 			assertThat(body.get("email").asString()).isEqualTo("admin@example.com");
-			assertThat(body.get("status").asString()).isEqualTo("REJECTED");
+			assertThat(body.get("status").asString()).isEqualTo("BLOCKED");
 		}
 	}
 
@@ -333,7 +333,7 @@ class OAuthLoginHandlerIntegrationTest extends OAuthScenario {
 		email = "LEAKCHECK-returning@example.com";
 		sub = email;
 		name = "LEAKCHECK-returning-name";
-		var old = userRepository.save(UserFixtures.approved(email, 17, testClock.instant().plus(Duration.ofDays(7))));
+		var old = userRepository.save(UserFixtures.active(email, 17, testClock.instant().plus(Duration.ofDays(7))));
 		jdbcTemplate.update("INSERT INTO credit_entries (user_id, type, amount, created_at, updated_at) "
 			+ "VALUES (?, 'REFILL', 17, now(), now())", old.getId());
 		long oldEntryId = jdbcTemplate.queryForObject("SELECT id FROM credit_entries", Long.class);
@@ -352,13 +352,15 @@ class OAuthLoginHandlerIntegrationTest extends OAuthScenario {
 			.header("X-XSRF-TOKEN", csrf.getValue()).exchange().returnResult(String.class);
 		// then
 		assertThat(response.getStatus().value()).isEqualTo(200);
-		assertThat(response.getResponseBody()).contains("\"status\":\"APPLIED\"");
+		assertThat(response.getResponseBody()).contains("\"status\":\"ACTIVE\"");
 		var applied = userRepository.findByProviderAndSubject("google", sub).orElseThrow();
 		assertThat(applied.getId()).isNotEqualTo(old.getId());
-		assertThat(applied.getStatus()).isEqualTo(UserStatus.APPLIED);
+		assertThat(applied.getStatus()).isEqualTo(UserStatus.ACTIVE);
 		assertThat(applied.getCreditBalance()).isEqualTo(creditProperties.weeklyAmount());
-		assertThat(applied.getApprovedAt()).isNull();
-		assertThat(applied.getCreditRefillAt()).isNull();
+		assertThat(applied.getTermsAgreedAt()).isEqualTo(testClock.instant());
+		assertThat(applied.getTermsVersion()).isEqualTo("draft");
+		assertThat(applied.getCreditRefillAt()).isEqualTo(
+			com.mogum.account.domain.CreditRefillSchedule.nextRefillAt(testClock.instant()));
 		var entries = jdbcTemplate.queryForList("SELECT * FROM credit_entries");
 		assertThat(entries).singleElement().satisfies(entry -> {
 			assertThat(entry.get("id")).isNotEqualTo(oldEntryId);

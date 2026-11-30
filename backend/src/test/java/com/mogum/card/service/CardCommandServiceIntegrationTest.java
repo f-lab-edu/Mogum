@@ -198,7 +198,7 @@ class CardCommandServiceIntegrationTest {
 		// given
 		var card = card(lesson(), 1, FsrsState.LEARNING, scenario.equals("HIDDEN") ? null : testClock.instant());
 		long userId = scenario.equals("FOREIGN")
-			? userRepository.save(UserFixtures.approved("other@example.com")).getId() : card.getUserId();
+			? userRepository.save(UserFixtures.active("other@example.com")).getId() : card.getUserId();
 		long cardId = scenario.equals("MISSING") ? Long.MAX_VALUE : card.getId();
 		if (scenario.equals("COURSE_DELETED")) {
 			jdbcTemplate.update("UPDATE cards SET status = 'COURSE_DELETED', lesson_id = NULL WHERE id = ?",
@@ -334,7 +334,7 @@ class CardCommandServiceIntegrationTest {
 	}
 
 	private Lesson lesson() {
-		var user = userRepository.save(UserFixtures.approved("me@example.com"));
+		var user = userRepository.save(UserFixtures.active("me@example.com"));
 		var course = courseRepository.save(CourseFixtures.single(user.getId()));
 		return lessonRepository.save(LessonFixtures.lesson(course, 1));
 	}

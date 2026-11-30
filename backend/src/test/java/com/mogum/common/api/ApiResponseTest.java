@@ -63,14 +63,14 @@ class ApiResponseTest {
 	@DisplayName("성공 DTO의 enum은 대문자 문자열이다")
 	void serializesEnumAsUppercaseString() {
 		// given
-		var response = ApiResponse.of(new StatusResponse(UserStatus.APPLIED));
+		var response = ApiResponse.of(new StatusResponse(UserStatus.ACTIVE));
 
 		// when
 		var json = objectMapper.writeValueAsString(response);
 
 		// then
 		assertThat(new JsonContent(json)).isStrictlyEqualTo("""
-			{"data":{"status":"APPLIED"}}
+			{"data":{"status":"ACTIVE"}}
 			""");
 	}
 

@@ -27,7 +27,7 @@ public class MeReadService {
 		var member = (AccountPrincipal.Member)principal;
 		var user = userRepository.findById(member.userId())
 			.orElseThrow(() -> new ApiException(ErrorCode.UNAUTHORIZED));
-		var credit = user.getStatus() == UserStatus.APPROVED
+		var credit = user.getStatus() == UserStatus.ACTIVE
 			? new MeResponse.Credit(user.getCreditBalance(),
 				SeoulClock.calendarDate(user.getCreditRefillAt()).toString())
 			: null;

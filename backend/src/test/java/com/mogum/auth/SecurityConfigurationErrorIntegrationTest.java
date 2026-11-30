@@ -27,7 +27,7 @@ class SecurityConfigurationErrorIntegrationTest extends SecurityScenario {
 	@DisplayName("서블릿과 MVC와 보안과 도메인 오류는 공통 JSON을 유지한다")
 	void serializesErrorsThroughRealHttp(String path, int status, String code) {
 		// given
-		var cookie = approvedSession();
+		var cookie = activeSession();
 
 		// when
 		var response = client(cookie).get().uri(path).exchange().returnResult(String.class);
@@ -42,7 +42,7 @@ class SecurityConfigurationErrorIntegrationTest extends SecurityScenario {
 	@DisplayName("인증과 CSRF를 거친 잘못된 메서드는 Allow 헤더가 있는 JSON 405다")
 	void returnsMethodNotAllowedAfterAuthentication() {
 		// given
-		var cookie = approvedSession();
+		var cookie = activeSession();
 		var user = userRepository.findByProviderAndSubject("google", "session-sub").orElseThrow();
 		var client = testRequests.asUser(user.getId());
 
@@ -59,7 +59,7 @@ class SecurityConfigurationErrorIntegrationTest extends SecurityScenario {
 	@DisplayName("도메인 오류의 재시도 초는 본문과 헤더에 함께 실린다")
 	void returnsRetryDelayInBodyAndHeader() {
 		// given
-		var cookie = approvedSession();
+		var cookie = activeSession();
 
 		// when
 		var response = client(cookie).get().uri("/api/test-domain-error?retry=true").exchange();
@@ -81,7 +81,7 @@ class SecurityConfigurationErrorIntegrationTest extends SecurityScenario {
 		CapturedOutput output) throws Exception {
 		// given
 		int logOffset = output.getAll().length();
-		var client = authenticated ? client(approvedSession()) : testRequests.anonymous();
+		var client = authenticated ? client(activeSession()) : testRequests.anonymous();
 
 		// when
 		var response = client.get().uri("/auth/foo").exchange().returnResult(String.class);

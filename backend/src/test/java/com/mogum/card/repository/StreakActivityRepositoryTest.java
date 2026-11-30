@@ -50,7 +50,7 @@ class StreakActivityRepositoryTest {
 	@DisplayName("채운 날은 DB 시간대와 무관하게 서울 새벽 4시로 합쳐 중복 없이 최신순으로 읽는다")
 	void readsDistinctSeoulDatesRegardlessOfDatabaseTimezone(String zone) {
 		// given
-		var user = userRepository.save(UserFixtures.approved("me@example.com"));
+		var user = userRepository.save(UserFixtures.active("me@example.com"));
 		var course = courseRepository.save(CourseFixtures.single(user.getId()));
 		var lesson = lessonRepository.save(LessonFixtures.withCompletedAt(LessonFixtures.lesson(course, 1),
 			Instant.parse("2026-11-24T19:00:00Z")));

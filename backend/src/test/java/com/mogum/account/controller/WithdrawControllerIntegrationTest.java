@@ -167,9 +167,9 @@ class WithdrawControllerIntegrationTest {
 	}
 
 	@ParameterizedTest(name = "상태={0}")
-	@ValueSource(strings = {"NOT_APPLIED", "APPLIED", "REJECTED", "ANONYMOUS"})
-	@DisplayName("승인 전 탈퇴는 계정 승인 오류이고 로그인하지 않은 탈퇴는 401이며 데이터를 보존한다")
-	void rejectsUnapprovedOrAnonymousWithdrawal(String status) {
+	@ValueSource(strings = {"NOT_APPLIED", "BLOCKED", "ANONYMOUS"})
+	@DisplayName("가입 전과 차단된 사람의 탈퇴는 계정 권한 오류이고 로그인하지 않은 탈퇴는 401이며 데이터를 보존한다")
+	void rejectsInactiveOrAnonymousWithdrawal(String status) {
 		// given
 		Cookie cookie = null;
 		var sessions = new TestSessions(jdbcIndexedSessionRepository);
@@ -196,7 +196,7 @@ class WithdrawControllerIntegrationTest {
 	}
 
 	private long content(String email) {
-		var user = userRepository.save(UserFixtures.approved(email));
+		var user = userRepository.save(UserFixtures.active(email));
 		long userId = user.getId();
 		creditEntryRepository.save(CreditEntry.refill(user, 100));
 		var roadmap = roadmapRepository.save(RoadmapFixtures.roadmap(userId));

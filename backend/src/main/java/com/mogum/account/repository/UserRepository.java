@@ -21,9 +21,9 @@ public interface UserRepository extends Repository<User, Long>, UserIdentityLock
 	@Query("select u from User u where u.id = :id")
 	Optional<User> findByIdForUpdate(long id);
 
-	@Query("select u.id from User u where u.status = com.mogum.account.domain.UserStatus.APPROVED"
+	@Query("select u.id from User u where u.status = com.mogum.account.domain.UserStatus.ACTIVE"
 		+ " and u.creditRefillAt <= :now order by u.id")
-	List<Long> findApprovedIdsDueForRefill(Instant now);
+	List<Long> findActiveIdsDueForRefill(Instant now);
 
 	Optional<User> findByProviderAndSubject(String provider, String subject);
 }

@@ -48,8 +48,8 @@ class MeControllerTest {
 	}
 
 	@ParameterizedTest(name = "회원 상태={0}")
-	@EnumSource(value = UserStatus.class, names = {"APPLIED", "REJECTED"})
-	@DisplayName("승인 전 회원의 상태와 이메일과 이름만 반환하고 크레딧 칸은 생략한다")
+	@EnumSource(value = UserStatus.class, names = {"BLOCKED"})
+	@DisplayName("차단된 회원의 상태와 이메일과 이름만 반환하고 크레딧 칸은 생략한다")
 	void returnsStatusEmailAndName(UserStatus status) {
 		// given
 		var user = UserFixtures.withId(UserFixtures.user("google", "sub", "me@example.com"), 7L);
@@ -99,11 +99,11 @@ class MeControllerTest {
 	}
 
 	@Test
-	@DisplayName("승인된 회원은 정수 잔액과 서울 날짜 문자열을 크레딧 객체로 반환한다")
-	void returnsApprovedCreditObject() {
+	@DisplayName("가입한 회원은 정수 잔액과 서울 날짜 문자열을 크레딧 객체로 반환한다")
+	void returnsActiveCreditObject() {
 		// given
-		var principal = new AccountPrincipal.Member(7L, "me@example.com", "me", UserStatus.APPROVED);
-		given(meReadService.read(principal)).willReturn(new MeResponse("APPROVED", principal.email(),
+		var principal = new AccountPrincipal.Member(7L, "me@example.com", "me", UserStatus.ACTIVE);
+		given(meReadService.read(principal)).willReturn(new MeResponse("ACTIVE", principal.email(),
 			principal.name(), new MeResponse.Credit(17, "2026-12-08")));
 		var context = SecurityContextHolder.createEmptyContext();
 		context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(principal, null, List.of()));
@@ -114,7 +114,7 @@ class MeControllerTest {
 
 		// then
 		assertThat(result).hasStatusOk().bodyJson().isStrictlyEqualTo("""
-			{"data":{"status":"APPROVED","email":"me@example.com","name":"me",
+			{"data":{"status":"ACTIVE","email":"me@example.com","name":"me",
 			"credit":{"balance":17,"nextRefillDate":"2026-12-08"}}}
 			""");
 		assertThat(result).bodyJson().extractingPath("$.data.credit.balance").isEqualTo(17);

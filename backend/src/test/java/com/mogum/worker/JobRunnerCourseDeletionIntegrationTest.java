@@ -225,7 +225,7 @@ class JobRunnerCourseDeletionIntegrationTest {
 	}
 
 	private Lesson lesson() {
-		var user = userRepository.save(UserFixtures.approved("me@example.com"));
+		var user = userRepository.save(UserFixtures.active("me@example.com"));
 		creditEntryRepository.save(CreditEntry.refill(user, 100));
 		var course = courseRepository
 			.save(CourseFixtures.withStatus(CourseFixtures.single(user.getId()), CourseStatus.LEARNING));

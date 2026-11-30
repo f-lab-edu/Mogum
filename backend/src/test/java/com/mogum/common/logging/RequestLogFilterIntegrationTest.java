@@ -66,7 +66,7 @@ class RequestLogFilterIntegrationTest {
 			SLF4JBridgeHandler.install();
 		}
 
-		user = userRepository.save(UserFixtures.approved("request-log@example.com"));
+		user = userRepository.save(UserFixtures.active("request-log@example.com"));
 		cookie = new TestSessions(jdbcIndexedSessionRepository).create(user.getId());
 	}
 

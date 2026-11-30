@@ -42,7 +42,7 @@ class RequestValidationIntegrationTest {
 
 	@BeforeEach
 	void prepareUserRequest() {
-		var user = userRepository.save(UserFixtures.approved("validation@example.com"));
+		var user = userRepository.save(UserFixtures.active("validation@example.com"));
 		authenticatedRestTestClient = testRequests.asUser(user.getId());
 
 		var cookie = new TestSessions(jdbcIndexedSessionRepository).create(user.getId());

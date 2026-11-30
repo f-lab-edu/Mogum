@@ -42,10 +42,10 @@ class MeControllerIntegrationTest {
 		"17,2026-12-31T19:00:00Z,2027-01-01",
 		"9,2026-12-07T18:59:59Z,2026-12-08"
 	})
-	@DisplayName("승인된 사람은 DB 잔액과 서울 달력 날짜만 읽고 사용자와 기록을 바꾸지 않는다")
+	@DisplayName("가입한 사람은 DB 잔액과 서울 달력 날짜만 읽고 사용자와 기록을 바꾸지 않는다")
 	void readsStoredCreditWithoutMutation(int balance, String refillAt, String date) {
 		// given
-		var user = userRepository.save(UserFixtures.approved("me@example.com", balance, Instant.parse(refillAt)));
+		var user = userRepository.save(UserFixtures.active("me@example.com", balance, Instant.parse(refillAt)));
 		var client = testRequests.asUser(user.getId());
 		var before = jdbcTemplate.queryForMap("SELECT * FROM users WHERE id = ?", user.getId());
 		var entries = jdbcTemplate.queryForList("SELECT * FROM credit_entries");
@@ -55,7 +55,7 @@ class MeControllerIntegrationTest {
 
 		// then
 		response.expectStatus().isOk().expectBody().json("""
-			{"data":{"status":"APPROVED","email":"me@example.com","name":"me",
+			{"data":{"status":"ACTIVE","email":"me@example.com","name":"me",
 			"credit":{"balance":%d,"nextRefillDate":"%s"}}}
 			""".formatted(balance, date), JsonCompareMode.STRICT);
 		assertThat(jdbcTemplate.queryForMap("SELECT * FROM users WHERE id = ?", user.getId())).isEqualTo(before);
@@ -67,7 +67,7 @@ class MeControllerIntegrationTest {
 	void reloadsBalanceAfterConsumption() {
 		// given
 		var user = userRepository.save(
-			UserFixtures.approved("me@example.com", 17, Instant.parse("2026-12-07T19:00:00Z")));
+			UserFixtures.active("me@example.com", 17, Instant.parse("2026-12-07T19:00:00Z")));
 		var client = testRequests.asUser(user.getId());
 		client.get().uri("/api/me").exchange().expectBody().jsonPath("$.data.credit.balance").isEqualTo(17);
 		var input = new LearningInput("자바", Level.BEGINNER, null, Purpose.WORK, null, null);

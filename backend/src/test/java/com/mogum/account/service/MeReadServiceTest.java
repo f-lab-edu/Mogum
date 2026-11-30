@@ -24,13 +24,13 @@ class MeReadServiceTest {
 
 	@ParameterizedTest(name = "DB 회원 상태 {0}")
 	@EnumSource(UserStatus.class)
-	@DisplayName("회원은 인증 정보 대신 DB의 상태와 신원을 읽고 승인된 경우에만 크레딧을 싣는다")
-	void readsCurrentUserAndOnlyApprovedCredit(UserStatus status) {
+	@DisplayName("회원은 인증 정보 대신 DB의 상태와 신원을 읽고 가입한 경우에만 크레딧을 싣는다")
+	void readsCurrentUserAndOnlyActiveCredit(UserStatus status) {
 		// given
-		var user = userRepository.save(status == UserStatus.APPROVED
-			? UserFixtures.approved("current@example.com", 17, Instant.parse("2026-12-07T19:00:00Z"))
+		var user = userRepository.save(status == UserStatus.ACTIVE
+			? UserFixtures.active("current@example.com", 17, Instant.parse("2026-12-07T19:00:00Z"))
 			: UserFixtures.withStatus(UserFixtures.user("current@example.com"), status));
-		var stale = new AccountPrincipal.Member(user.getId(), "old@example.com", "옛 이름", UserStatus.REJECTED);
+		var stale = new AccountPrincipal.Member(user.getId(), "old@example.com", "옛 이름", UserStatus.BLOCKED);
 
 		// when
 		var result = meReadService.read(stale);
@@ -39,7 +39,7 @@ class MeReadServiceTest {
 		assertThat(result.status()).isEqualTo(status.name());
 		assertThat(result.email()).isEqualTo("current@example.com");
 		assertThat(result.name()).isEqualTo("current");
-		if (status == UserStatus.APPROVED) {
+		if (status == UserStatus.ACTIVE) {
 			assertThat(result.credit().balance()).isEqualTo(user.getCreditBalance());
 			assertThat(result.credit().nextRefillDate()).isEqualTo("2026-12-08");
 		} else {
@@ -68,7 +68,7 @@ class MeReadServiceTest {
 	@DisplayName("회원이 사라지면 인증 오류다")
 	void rejectsMissingUser() {
 		// given
-		var member = new AccountPrincipal.Member(7L, "me@example.com", "이름", UserStatus.APPROVED);
+		var member = new AccountPrincipal.Member(7L, "me@example.com", "이름", UserStatus.ACTIVE);
 
 		// when & then
 		assertThatThrownBy(() -> meReadService.read(member)).isInstanceOfSatisfying(ApiException.class,
@@ -80,7 +80,7 @@ class MeReadServiceTest {
 	void sharesRefillDateWithInsufficientCreditMessage() {
 		// given
 		var user = userRepository.save(
-			UserFixtures.approved("me@example.com", 0, Instant.parse("2026-12-31T19:00:00Z")));
+			UserFixtures.active("me@example.com", 0, Instant.parse("2026-12-31T19:00:00Z")));
 		var member = new AccountPrincipal.Member(user.getId(), user.getEmail(), user.getName(), user.getStatus());
 		var date = meReadService.read(member).credit().nextRefillDate();
 		var ledger = new CreditLedger(userRepository, new FakeCreditEntryRepository());

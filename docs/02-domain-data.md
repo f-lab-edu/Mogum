@@ -225,7 +225,7 @@ PostgreSQL 기준이다(ADR-152). 한 장으로 보는 그림은 [ERD](./ERD.md)
 
 **`users`** — 가입한 사람부터 있다. 가입 전에는 행을 만들지 않고, 구글 신원을 로그인 세션에만 잠시 둔다(ADR-154 · ADR-193).
 
-> 2026-11-30 정원제를 풀며 바꾼 설계다(ADR-192 ~ ADR-195). 지금 코드 · 마이그레이션은 아직 정원제 때의 모양(`APPLIED` · `APPROVED` · `REJECTED` · `approved_at` · 승인 SQL 이 넣는 `credit_refill_at`)이고, 가입 열기 TASK 가 새 마이그레이션으로 바꾼다. 아래 「정원제 때」 문단은 그때의 기록이다.
+> 2026-11-30 정원제를 풀며 바꾼 설계다(ADR-192 ~ ADR-195). `V13__open_signup_account.sql` 로 바꿨다(가입 열기 TASK step 0). 아래 「정원제 때」 문단은 그때의 기록이다.
 
 | 칸 | 타입 | 빈 값 | 뜻 |
 |---|---|---|---|
@@ -237,7 +237,7 @@ PostgreSQL 기준이다(ADR-152). 한 장으로 보는 그림은 [ERD](./ERD.md)
 | `credit_balance` | integer | 아니오 | 지금 쓸 수 있는 크레딧 — 가입할 때 한 주 몫으로 채운다(ADR-173 · ADR-189 · ADR-193). `CHECK (credit_balance >= 0)` |
 | `credit_refill_at` | timestamptz | 아니오 | 다음에 채우는 때 — 가입할 때 서버가 「가입한 날(하루의 경계 — ADR-017) + 7일 새벽 4시」로 넣고, 채울 때마다 7일 뒤로 옮긴다(ADR-110 · ADR-175 · ADR-189 · ADR-193). 정원제 때는 승인 SQL 이 넣어 `CHECK ((status = 'APPROVED') = (credit_refill_at IS NOT NULL))` 였다 |
 
-- **가입 열기 TASK 의 마이그레이션**(ADR-193 · ADR-195 — Claude 결정, 사용자 확인 2026-11-30) — `APPLIED` · `APPROVED` 는 `ACTIVE` 로, `REJECTED` 는 `BLOCKED` 로 옮긴다. `approved_at` 을 지운다. `credit_refill_at` 이 빈 행(옛 `APPLIED` · `REJECTED`)은 옮기는 날 기준으로 채우고 `NOT NULL` 로 바꾼다. 옛 행의 `terms_agreed_at` · `terms_version` 은 비워 둔다 — 동의한 적이 없다(ADR-195 · 사용자 결정 2026-11-30). 다시 동의받는 흐름은 약관을 바꿀 때 만든다.
+- **가입 열기 TASK 의 마이그레이션** — `V13__open_signup_account.sql`(ADR-193 · ADR-195 — Claude 결정, 사용자 확인 2026-11-30) — `APPLIED` · `APPROVED` 는 `ACTIVE` 로, `REJECTED` 는 `BLOCKED` 로 옮긴다. `approved_at` 을 지운다. `credit_refill_at` 이 빈 행(옛 `APPLIED` · `REJECTED`)은 옮기는 날 기준으로 채우고 `NOT NULL` 로 바꾼다. 옛 행의 `terms_agreed_at` · `terms_version` 은 비워 둔다 — 동의한 적이 없다(ADR-195 · 사용자 결정 2026-11-30). 다시 동의받는 흐름은 약관을 바꿀 때 만든다.
 - 정원제 때(계정 TASK) 지운 칸 — `role` · `terms_agreed_at` · `terms_version`(ADR-147). 약관 두 칸은 ADR-195 로 다시 더한다. 옛 `ACTIVE` 는 `APPROVED` 로 옮기고, 한 달 몫을 채움 기록과 함께 채우고 `credit_refill_at` 을 넣는다(운영자뿐이다). 옛 `PENDING` · `WAITLISTED` 가 있으면 `APPLIED` 로 옮기고 한 달 몫을 채움 기록과 함께 채운다. 옮기는 행의 `name` 은 이메일의 `@` 앞부분이고, 한 달 몫은 그때의 임시 값(100)을 마이그레이션에 숫자로 쓴다(사용자 확인 2026-11-08).
 - `created_at` 이 가입한 때다. 차단을 풀면 `ACTIVE` 로 돌린다(ADR-194).
 - **첫 크레딧은 가입할 때 넣는다**(ADR-173 · ADR-193) — 행을 만들 때 한 주 몫을 채우고 채움 기록을 남기고, 다음에 채우는 때를 넣는다. 바로 쓴다. 정원제 때는 신청할 때 채우고 승인 SQL 이 `status` · `approved_at` · `credit_refill_at` 을 바꿨다(ADR-175).

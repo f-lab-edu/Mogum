@@ -65,8 +65,8 @@ class CourseControllerIntegrationTest {
 	@DisplayName("남의 코스와 로드맵 및 없는 대상은 같은 404이고 DB는 바뀌지 않는다")
 	void hidesForeignAndMissingResources(String action, String kind) {
 		// given
-		long userId = approved("me@example.com");
-		long otherId = approved("other@example.com");
+		long userId = active("me@example.com");
+		long otherId = active("other@example.com");
 		var roadmap = roadmapRepository.save(RoadmapFixtures.roadmap(otherId));
 		var course = courseRepository.save(CourseFixtures.single(otherId));
 		long id = kind.equals("missing") ? 999999L
@@ -87,7 +87,7 @@ class CourseControllerIntegrationTest {
 	@DisplayName("코스 목록은 본인의 만들어진 단일 코스와 로드맵 코스만 최근 생성 순으로 읽는다")
 	void listsOwnedGeneratedCoursesNewestFirst() {
 		// given
-		long userId = approved("me@example.com");
+		long userId = active("me@example.com");
 		var first = courseRepository.save(CourseFixtures.single(userId));
 		var roadmap = roadmapRepository.save(RoadmapFixtures.roadmap(userId));
 		var second = courseRepository.save(CourseFixtures.withStatus(
@@ -96,7 +96,7 @@ class CourseControllerIntegrationTest {
 		testClock.advance(Duration.ofSeconds(1));
 		var third = courseRepository.save(CourseFixtures.withStatus(
 			CourseFixtures.single(userId), CourseStatus.COMPLETED));
-		courseRepository.save(CourseFixtures.single(approved("other@example.com")));
+		courseRepository.save(CourseFixtures.single(active("other@example.com")));
 		var client = testRequests.asUser(userId);
 		var before = state();
 
@@ -117,7 +117,7 @@ class CourseControllerIntegrationTest {
 	@DisplayName("코스 하나는 상태와 강의 완료 및 진도를 읽고 입력과 시각 및 상태를 바꾸지 않는다")
 	void readsCourseWithoutChangingData(CourseStatus status) {
 		// given
-		long userId = approved("me@example.com");
+		long userId = active("me@example.com");
 		var roadmap = roadmapRepository.save(RoadmapFixtures.roadmap(userId));
 		var course = courseRepository.save(CourseFixtures.withStatus(
 			CourseFixtures.inRoadmap(roadmap, 1, "코스", "계획", List.of()), status));
@@ -165,7 +165,7 @@ class CourseControllerIntegrationTest {
 	@DisplayName("어떤 상태든 100 코드 포인트 제목으로 고치며 입력과 계획은 유지하고 수정 시각을 갱신한다")
 	void renamesAtCodePointBoundary(CourseStatus status) {
 		// given
-		long userId = approved("me@example.com");
+		long userId = active("me@example.com");
 		var roadmap = roadmapRepository.save(RoadmapFixtures.roadmap(userId));
 		var course = courseRepository.save(CourseFixtures.withStatus(
 			CourseFixtures.inRoadmap(roadmap, 1, "이전 제목", "계획 설명", List.of()), status));
@@ -191,7 +191,7 @@ class CourseControllerIntegrationTest {
 	@DisplayName("저장된 반영 내역은 읽기와 제목 고치기에 수만 싣고 시작 응답에서는 생략한다")
 	void returnsReportCountsByResultingStatus(String action) {
 		// given
-		long userId = approved("me@example.com");
+		long userId = active("me@example.com");
 		var course = CourseFixtures.single(userId);
 		var report = new MasteryReport(List.of("REPORT-ONLY-짧게", "REPORT-ONLY-짧게"),
 			List.of("REPORT-ONLY-다시"));
@@ -220,7 +220,7 @@ class CourseControllerIntegrationTest {
 	@DisplayName("코스와 로드맵 목록 및 로드맵 하나에는 저장된 숙련도 반영 내역을 싣지 않는다")
 	void omitsReportFromListsAndRoadmaps(String action) {
 		// given
-		long userId = approved("me@example.com");
+		long userId = active("me@example.com");
 		var roadmap = roadmapRepository.save(RoadmapFixtures.roadmap(userId));
 		var course = CourseFixtures.inRoadmap(roadmap, 1, "코스", "설명", List.of());
 		course.planLessons(new MasteryReport(List.of("REPORT-ONLY-짧게"), List.of("REPORT-ONLY-다시")));
@@ -241,7 +241,7 @@ class CourseControllerIntegrationTest {
 	@DisplayName("잘못된 제목 요청은 칸 오류나 공통 오류이고 원문을 응답과 로그에 남기지 않는다")
 	void rejectsInvalidTitleWithoutLeaking(String kind, CapturedOutput output) {
 		// given
-		long userId = approved("me@example.com");
+		long userId = active("me@example.com");
 		var course = courseRepository.save(CourseFixtures.single(userId));
 		var client = testRequests.asUser(userId);
 		var marker = "LEAKCHECK-course-title";
@@ -273,7 +273,7 @@ class CourseControllerIntegrationTest {
 	@DisplayName("시작과 제목 고치기는 CSRF 토큰 없이 거절한다")
 	void requiresCsrf(String action) {
 		// given
-		long userId = approved("me@example.com");
+		long userId = active("me@example.com");
 		var course = courseRepository.save(CourseFixtures.single(userId));
 		var cookie = new TestSessions(jdbcIndexedSessionRepository).create(userId);
 		var client = testRequests.anonymous().mutate().defaultCookie(cookie.getName(), cookie.getValue()).build();
@@ -290,7 +290,7 @@ class CourseControllerIntegrationTest {
 	}
 
 	@ParameterizedTest(name = "계정={0}")
-	@ValueSource(strings = {"NOT_APPLIED", "APPLIED", "REJECTED", "ANONYMOUS"})
+	@ValueSource(strings = {"NOT_APPLIED", "BLOCKED", "ANONYMOUS"})
 	@DisplayName("읽기 넷과 보내기 둘은 승인되지 않은 사람을 모두 막는다")
 	void requiresApproval(String status) {
 		// given
@@ -325,8 +325,8 @@ class CourseControllerIntegrationTest {
 		assertThat(state()).isEqualTo(before);
 	}
 
-	private long approved(String email) {
-		return userRepository.save(UserFixtures.approved(email)).getId();
+	private long active(String email) {
+		return userRepository.save(UserFixtures.active(email)).getId();
 	}
 
 	private RestTestClient.ResponseSpec operation(RestTestClient client, String action, long id) {

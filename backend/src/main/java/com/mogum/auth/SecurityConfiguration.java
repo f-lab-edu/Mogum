@@ -188,7 +188,7 @@ public class SecurityConfiguration {
 				.requestMatchers(HttpMethod.POST, "/api/account/apply", "/api/auth/logout").authenticated()
 				.requestMatchers("/api/**").access((authentication, context) -> new AuthorizationDecision(
 					authentication.get().getPrincipal() instanceof AccountPrincipal.Member member
-						&& member.status() == UserStatus.APPROVED))
+						&& member.status() == UserStatus.ACTIVE))
 				.anyRequest().denyAll())
 			.logout(logout -> logout.logoutRequestMatcher(logoutRequest)
 				.logoutSuccessHandler((request, response, authentication) -> response.setStatus(204)));

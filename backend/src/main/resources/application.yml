@@ -100,6 +100,8 @@ app:
   concept:
     # 2026-11-23 실측으로 정함(ADR-187) — 숙련도 고리 TASK 전에 실제 흐름으로 다시 잰다.
     same-threshold: 0.72
+  terms:
+    version: draft
   credit:
     refill-enabled: true
     weekly-amount: 25
