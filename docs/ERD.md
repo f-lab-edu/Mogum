@@ -42,8 +42,8 @@ erDiagram
         text email
         text name
         text status "ACTIVE(가입) · BLOCKED(차단됨)"
-        timestamptz terms_agreed_at "이용약관에 동의한 때"
-        text terms_version "동의한 이용약관 버전"
+        timestamptz terms_agreed_at "(빈 값) 이용약관에 동의한 때 — 약관 전 계정만 빈다"
+        text terms_version "(빈 값) 동의한 이용약관 버전"
         integer credit_balance "남은 크레딧 — 가입할 때 채운다"
         timestamptz credit_refill_at "다음에 채우는 때 — 가입할 때 넣는다"
     }

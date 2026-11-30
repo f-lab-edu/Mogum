@@ -232,12 +232,12 @@ PostgreSQL 기준이다(ADR-152). 한 장으로 보는 그림은 [ERD](./ERD.md)
 | `provider` · `subject` | text | 아니오 | 로그인 수단과 그 안의 계정 ID — `UNIQUE (provider, subject)`. 기존 칸 그대로 |
 | `email` · `name` | text | 아니오 | 구글 이메일 · 이름(ADR-062) — `name` 은 새로 더한다. 구글이 이름을 주지 않으면 이메일의 `@` 앞부분을 쓴다(`test123@gmail.com` → `test123` · 사용자 확인 2026-11-08) |
 | `status` | text | 아니오 | 계정 상태 — 값은 §8.7 |
-| `terms_agreed_at` | timestamptz | 아니오 | 이용약관에 동의한 때 — 가입할 때 넣는다(ADR-195) |
-| `terms_version` | text | 아니오 | 동의한 이용약관의 버전 — 이름 규칙은 공개 준비 TASK 에서 정한다(ADR-195) |
+| `terms_agreed_at` | timestamptz | 예 — 약관 전 계정만 | 이용약관에 동의한 때 — 가입할 때 서버가 넣는다(ADR-195). 정원제 때 만든 계정(약관 전 계정)은 빈다. `CHECK ((terms_agreed_at IS NULL) = (terms_version IS NULL))` |
+| `terms_version` | text | 예 — 약관 전 계정만 | 동의한 이용약관의 버전 — 서버 설정 한 곳의 지금 버전을 적는다. 이름 규칙은 공개 준비 TASK 에서 정한다(ADR-195) |
 | `credit_balance` | integer | 아니오 | 지금 쓸 수 있는 크레딧 — 가입할 때 한 주 몫으로 채운다(ADR-173 · ADR-189 · ADR-193). `CHECK (credit_balance >= 0)` |
 | `credit_refill_at` | timestamptz | 아니오 | 다음에 채우는 때 — 가입할 때 서버가 「가입한 날(하루의 경계 — ADR-017) + 7일 새벽 4시」로 넣고, 채울 때마다 7일 뒤로 옮긴다(ADR-110 · ADR-175 · ADR-189 · ADR-193). 정원제 때는 승인 SQL 이 넣어 `CHECK ((status = 'APPROVED') = (credit_refill_at IS NOT NULL))` 였다 |
 
-- **가입 열기 TASK 의 마이그레이션**(ADR-193 · ADR-195 — Claude 결정, 사용자 확인 2026-11-30) — `APPLIED` · `APPROVED` 는 `ACTIVE` 로, `REJECTED` 는 `BLOCKED` 로 옮긴다. `approved_at` 을 지운다. `credit_refill_at` 이 빈 행(옛 `APPLIED` · `REJECTED`)은 옮기는 날 기준으로 채우고 `NOT NULL` 로 바꾼다. 옛 행의 `terms_agreed_at` · `terms_version` 을 무엇으로 채울지(동의를 받은 적이 없다)는 그 TASK 에서 정한다 — 다음 로그인 때 동의를 받는 길이 필요한지도 함께 본다.
+- **가입 열기 TASK 의 마이그레이션**(ADR-193 · ADR-195 — Claude 결정, 사용자 확인 2026-11-30) — `APPLIED` · `APPROVED` 는 `ACTIVE` 로, `REJECTED` 는 `BLOCKED` 로 옮긴다. `approved_at` 을 지운다. `credit_refill_at` 이 빈 행(옛 `APPLIED` · `REJECTED`)은 옮기는 날 기준으로 채우고 `NOT NULL` 로 바꾼다. 옛 행의 `terms_agreed_at` · `terms_version` 은 비워 둔다 — 동의한 적이 없다(ADR-195 · 사용자 결정 2026-11-30). 다시 동의받는 흐름은 약관을 바꿀 때 만든다.
 - 정원제 때(계정 TASK) 지운 칸 — `role` · `terms_agreed_at` · `terms_version`(ADR-147). 약관 두 칸은 ADR-195 로 다시 더한다. 옛 `ACTIVE` 는 `APPROVED` 로 옮기고, 한 달 몫을 채움 기록과 함께 채우고 `credit_refill_at` 을 넣는다(운영자뿐이다). 옛 `PENDING` · `WAITLISTED` 가 있으면 `APPLIED` 로 옮기고 한 달 몫을 채움 기록과 함께 채운다. 옮기는 행의 `name` 은 이메일의 `@` 앞부분이고, 한 달 몫은 그때의 임시 값(100)을 마이그레이션에 숫자로 쓴다(사용자 확인 2026-11-08).
 - `created_at` 이 가입한 때다. 차단을 풀면 `ACTIVE` 로 돌린다(ADR-194).
 - **첫 크레딧은 가입할 때 넣는다**(ADR-173 · ADR-193) — 행을 만들 때 한 주 몫을 채우고 채움 기록을 남기고, 다음에 채우는 때를 넣는다. 바로 쓴다. 정원제 때는 신청할 때 채우고 승인 SQL 이 `status` · `approved_at` · `credit_refill_at` 을 바꿨다(ADR-175).
@@ -257,7 +257,7 @@ PostgreSQL 기준이다(ADR-152). 한 장으로 보는 그림은 [ERD](./ERD.md)
 - **성공은 기록하지 않는다** — 쓴 채로 두면 쓴 것이다. 확정됐는지는 작업의 상태로, 성공한 때는 작업의 `finished_at` 으로 안다(ADR-166).
 - **복구는 성공하지 않은 작업이고, 그 작업의 마지막 기록이 그 사람의 마지막 채움 기록 뒤의 씀일 때만 한다**(ADR-166 · ADR-175) — 성공한 작업의 결과를 지울 때 돌려주지 않고, 한 작업을 두 번 복구하지 않으며(실패한 뒤 버리기), 지난 주기에 쓴 몫은 채움이 이미 한 주 몫으로 메웠으므로 돌려주지 않는다.
 - 색인 — `(user_id, created_at)`.
-- **서비스 전체 상한(ADR-196)도 이 기록에서 센다** — 이번 달(한국 시간 1일 새벽 4시부터)의 씀 − 복구 합. 세는 데 필요한 색인 · 같은 순간의 요청을 막는 방법(필요하면 테이블)은 가입 열기 TASK 에서 정해 이 절에 먼저 적는다(ADR-152).
+- **서비스 전체 상한(ADR-196)도 이 기록에서 센다** — 이번 달(한국 시간 1일 새벽 4시부터)의 씀 − 복구 합. 같은 순간의 요청은 잠그지 않는다 — 동시에 받은 만큼 넘을 수 있다(ADR-196). 세는 쿼리가 쓰는 색인은 가입 열기 TASK 가 정해 이 절에 적는다.
 
 ### 8.3 배우는 것
 
