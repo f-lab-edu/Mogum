@@ -29,7 +29,7 @@
 |---|---|---|
 | `canvas` | `#fff7fe` | 화면 바탕 |
 | `surface` | `#ffffff` | 로그인 전 화면의 중앙 면·Google 버튼·앱 위 바·탭 바·사이드바 |
-| `surface-soft` | `#fbf0ff` | 정원제·오류·만료 안내 |
+| `surface-soft` | `#fbf0ff` | 약관 동의·계정·오류·만료 안내 |
 | `surface-muted` | `#f1e5f5` | 로딩 줄·disabled 버튼 |
 | `border` | `#e9d5ff` | 중앙 면·안내 테두리 |
 | `text` | `#1e1b2e` | 제목·본문·안내 |
@@ -48,7 +48,7 @@
 | `--font-google` | `Roboto, Arial, sans-serif` | Google 버튼. 기존 `@fontsource/roboto/500.css` 로컬 파일 |
 | `--text-title` / `--text-title--line-height` | `1.5rem` / `2rem` | 페이지 제목 |
 | `--text-body` / `--text-body--line-height` | `1rem` / `1.625rem` | 본문·버튼·안내 |
-| `--text-small` / `--text-small--line-height` | `0.875rem` / `1.5rem` | 소개·서비스 이름·정원제 안내 |
+| `--text-small` / `--text-small--line-height` | `0.875rem` / `1.5rem` | 소개·서비스 이름·계정 안내 |
 | `--text-google` / `--text-google--line-height` | `0.875rem` / `1.25rem` | 기존 Google 버튼 글자 |
 | `--tracking-google` | `0.25px` | 기존 Google 버튼 자간 |
 | `--spacing` | `0.25rem` | 간격·크기의 공통 단위. `2`=8px, `2.5`=10px, `3`=12px, `4`=16px, `6`=24px, `8`=32px, `11`=44px, `13`=52px, `32`=128px |
@@ -60,7 +60,7 @@
 | `--shadow-button` | `0 4px 0 0 var(--color-primary-depth)` | 기본 버튼 아래 두께 |
 | `--shadow-button-pressed` | `0 1px 0 0 var(--color-primary-depth)` | 눌린 버튼의 남은 두께 |
 | `--container-account` | `27.5rem` (440px) | 로그인 전 중앙 면의 최대 폭 |
-| `--container-content` | `48rem` (768px) | 승인 뒤 틀의 본문 최대 폭 |
+| `--container-content` | `48rem` (768px) | 가입 뒤 틀의 본문 최대 폭 |
 | `--breakpoint-sm` | `40rem` (640px) | 넓은 화면에서 중앙 면 안쪽 여백 24→32px |
 | `--breakpoint-lg` | `64rem` (1024px) | 아래 탭 바에서 왼쪽 사이드바로 바뀌는 경계 |
 
@@ -70,12 +70,12 @@
 
 | 이름 · 경로 | 모양 · 동작 · 상태 |
 |---|---|
-| `AccountLayout` · [components/AccountLayout.tsx](../frontend/src/components/AccountLayout.tsx) | `main` 하나. 바탕 위에 흰 중앙 면·24px 모서리·옅은 그림자. 모바일은 한 줄 세로 배치, 바깥 여백 가로 16px·세로 32px, 중앙 면 폭은 최대 440px. 안쪽 여백 24px, 640px부터 32px. 위 바·탭 바·사이드바 없음. 높이는 최소 화면 높이이며 내용이 길면 자연스럽게 스크롤한다. 로그인·로그인 확인 중·실패·신청·승인 대기·거절됨·처리방침 자리 화면이 같은 틀을 쓴다. |
+| `AccountLayout` · [components/AccountLayout.tsx](../frontend/src/components/AccountLayout.tsx) | `main` 하나. 바탕 위에 흰 중앙 면·24px 모서리·옅은 그림자. 모바일은 한 줄 세로 배치, 바깥 여백 가로 16px·세로 32px, 중앙 면 폭은 최대 440px. 안쪽 여백 24px, 640px부터 32px. 위 바·탭 바·사이드바 없음. 높이는 최소 화면 높이이며 내용이 길면 자연스럽게 스크롤한다. 로그인·로그인 확인 중·실패·가입·차단됨·처리방침·이용약관 자리 화면이 같은 틀을 쓴다. |
 | `Mogumi` · [components/Mogumi.tsx](../frontend/src/components/Mogumi.tsx) | 책 읽는 사본 한 장. 기본 가로 128px·비율 유지·가운데 정렬. 대체 글 「보라색 머그컵 안에서 책을 읽는 모구미」. 로고 크기(40px)는 §7. 움직임 없음. |
-| `Button` · [components/Button.tsx](../frontend/src/components/Button.tsx) | 기본 `variant="primary"`는 보라·흰색 굵은 글자·4px 아래 두께. hover는 진한 보라, 누르면 3px 내려가 두께가 1px. `variant="secondary"`는 보조 동작용으로 안내 바탕·보조 글자·옅은 테두리이며 hover는 `surface-muted`, 아래 두께는 없다. 둘 다 최소 높이 52px·가로 여백 24px·세로 여백 12px·16px 모서리. `disabled`는 옅은 바탕·보조 글자·그림자 없음·클릭 차단·눌림 없음. `focus-visible`은 보라 2px outline과 2px offset. 기본 `type="button"`, 네이티브 버튼 속성을 전달한다. 신청·다시 시도는 기본형, 계정 전환·로그아웃은 보조형을 쓴다. |
-| `AccountIdentity` · [components/AccountIdentity.tsx](../frontend/src/components/AccountIdentity.tsx) | 신청·승인 대기·거절됨·내 정보 탭에서 공유하는 계정 영역. 선택 prop `title`은 기본 「신청 계정」이며 내 정보 탭은 「구글 계정」을 넘긴다. 보이는 `h2` 제목을 `aria-labelledby`로 영역 이름에 연결한다. 안내 바탕·옅은 테두리·16px 모서리·안쪽 여백 16px. 이름과 구글 이메일을 `dl`로 세로 표시한다. 긴 값은 자르지 않고 줄바꿈하며 사진·입력 칸은 없다. |
+| `Button` · [components/Button.tsx](../frontend/src/components/Button.tsx) | 기본 `variant="primary"`는 보라·흰색 굵은 글자·4px 아래 두께. hover는 진한 보라, 누르면 3px 내려가 두께가 1px. `variant="secondary"`는 보조 동작용으로 안내 바탕·보조 글자·옅은 테두리이며 hover는 `surface-muted`, 아래 두께는 없다. 둘 다 최소 높이 52px·가로 여백 24px·세로 여백 12px·16px 모서리. `disabled`는 옅은 바탕·보조 글자·그림자 없음·클릭 차단·눌림 없음. `focus-visible`은 보라 2px outline과 2px offset. 기본 `type="button"`, 네이티브 버튼 속성을 전달한다. 가입·다시 시도는 기본형, 계정 전환·로그아웃은 보조형을 쓴다. |
+| `AccountIdentity` · [components/AccountIdentity.tsx](../frontend/src/components/AccountIdentity.tsx) | 가입·차단됨·내 정보 탭에서 공유하는 계정 영역. 선택 prop `title`은 기본 「가입 계정」이며 내 정보 탭은 「구글 계정」을 넘긴다. 보이는 `h2` 제목을 `aria-labelledby`로 영역 이름에 연결한다. 안내 바탕·옅은 테두리·16px 모서리·안쪽 여백 16px. 이름과 구글 이메일을 `dl`로 세로 표시한다. 긴 값은 자르지 않고 줄바꿈하며 사진·입력 칸은 없다. |
 | `FailureNotice` · [components/FailureNotice.tsx](../frontend/src/components/FailureNotice.tsx) | 무엇이 안 됐는지·안내·전달받은 동작을 함께 담는 `role="alert"` 영역. 안내 바탕·옅은 테두리·16px 모서리·안쪽 여백 16px·요소 사이 12px. 제목은 굵은 오류색, 안내는 작은 본문이며 동작은 공통 `Button`·링크를 쓴다. |
-| `CreationBlockedNotice` · [components/CreationBlockedNotice.tsx](../frontend/src/components/CreationBlockedNotice.tsx) | `11-home-credits` step 8의 공통 만들 수 없음 안내. 같은 파일의 `isCreationBlockedError`가 두 거절 code를 가르고, 내용은 [06 §2.5](./06-screens.md#25-실패--오류)를 따른다. `FailureNotice`와 같은 안내 바탕(`surface-soft`)·옅은 테두리·16px 모서리·16px 여백·12px 간격이며, 제목은 오류색 대신 굵은 기본 글자색(`text`)이다. 동작 직후 생긴 기다림 안내를 방해 없이 읽도록 `role="status"`를 쓴다. 서버 문구는 날짜를 덧붙이지 않고 원문 그대로, 크레딧 부족에만 「남은 크레딧 보기」(`/profile`) 링크를 보인다. 링크는 보라색·밑줄·최소 44px·공통 포커스다. 재시도 안내·버튼은 없다. 새로 배우기·강의 열기·다시 짜기(코스/로드맵)·다음 코스 만들기(로드맵 이대로 시작 포함)에서 공유하며, 강의 열기는 같은 영역에 기존 「코스로 돌아가기」 링크도 둔다. 새 토큰은 없다. |
+| `CreationBlockedNotice` · [components/CreationBlockedNotice.tsx](../frontend/src/components/CreationBlockedNotice.tsx) | `11-home-credits` step 8의 공통 만들 수 없음 안내. 같은 파일의 `isCreationBlockedError`가 크레딧 부족·만드는 중인 것이 많음·서비스 전체 상한의 세 거절 code를 가르고, 내용은 [06 §2.5](./06-screens.md#25-실패--오류)를 따른다. `FailureNotice`와 같은 안내 바탕(`surface-soft`)·옅은 테두리·16px 모서리·16px 여백·12px 간격이며, 제목은 오류색 대신 굵은 기본 글자색(`text`)이다. 동작 직후 생긴 기다림 안내를 방해 없이 읽도록 `role="status"`를 쓴다. 서버 문구는 날짜를 덧붙이지 않고 원문 그대로, 크레딧 부족에만 「남은 크레딧 보기」(`/profile`) 링크를 보인다. 링크는 보라색·밑줄·최소 44px·공통 포커스다. 재시도 안내·버튼은 없다. 새로 배우기·강의 열기·다시 짜기(코스/로드맵)·다음 코스 만들기(로드맵 이대로 시작 포함)에서 공유하며, 강의 열기는 같은 영역에 기존 「코스로 돌아가기」 링크도 둔다. 새 토큰은 없다. |
 | `TextField` · [components/TextField.tsx](../frontend/src/components/TextField.tsx) | 한 줄 글 입력·`multiline`이면 4줄 높이의 여러 줄 입력. 굵은 이름과 필수/선택 표시 → 입력 → 선택적인 길이 안내 → 칸 오류 순서. 흰 면·옅은 테두리·16px 모서리·최소 높이 52px·가로 여백 16px·세로 여백 12px. `value`·`onChange`·`required`·`disabled`·`maxCodePoints`·`error`를 받는다. `maxCodePoints`가 있으면 유니코드 코드 포인트 수를 `현재 / 상한자`로 표시하고 초과 시 오류를 알린다. UTF-16 단위인 HTML `maxlength`로 자르지 않는다. 오류는 붉은 테두리·`aria-invalid`·`aria-describedby`로 연결하고, 잠금은 옅은 바탕·보조 글자·네이티브 disabled. 키보드 포커스는 공통 2px 보라 outline·2px offset. |
 | `ChoiceGroup` · [components/ChoiceGroup.tsx](../frontend/src/components/ChoiceGroup.tsx) | 이름·필수/선택 표시와 나란한 선택 버튼 묶음. 모바일 2열·640px부터 4열, 간격 12px. 흰 면·옅은 테두리·16px 모서리·최소 높이 52px·안쪽 여백 가로 16px/세로 12px. 선택은 안내 바탕·보라 글자/테두리/2px ring·채운 원 표시로 구분한다. 미선택은 빈 원, hover는 안내 바탕. `options`·`value`·`onChange`·`required`·`disabled`·`error`를 받으며 기본 선택을 만들지 않는다. 네이티브 radio와 같은 name, 이름 있는 `fieldset role="radiogroup"`으로 단일 선택·키보드 이동을 지원한다. 포커스는 버튼 모양 영역에 공통 outline, 잠금은 네이티브 disabled·옅은 바탕·보조 글자, 오류는 묶음에 `aria-invalid`·`aria-describedby`로 연결한다. |
 | `CheckboxField` · [components/CheckboxField.tsx](../frontend/src/components/CheckboxField.tsx) | 안내 바탕·옅은 테두리·16px 모서리·안쪽 여백 16px. 24px 네이티브 checkbox와 굵은 이름은 최소 높이 44px의 클릭 영역, 선택적 `description`은 그 아래 작은 보조 글자·12px 간격이며 `aria-describedby`로 연결한다. `checked`·`onChange`·`disabled`를 받는다. 선택은 기존 `primary` accent, 키보드 포커스는 공통 outline, 잠금은 네이티브 disabled. |
@@ -88,7 +88,7 @@
 
 ## 4. 로그인 화면
 
-[LoginPage.tsx](../frontend/src/pages/LoginPage.tsx)는 시안의 중앙 묶음 순서인 모구미 → 서비스 이름·제목·짧은 소개 → 정원제 안내 → Google 로그인을 따른다. 제목과 모구미가 먼저 보이고, 버튼이 유일한 동작이다. 서비스 소개는 강의 만들기와 복습이 다음 강의를 바꾸는 것을 설명한다. 정원제 안내는 로그인 후 신청하고 운영자가 승인한다는 내용이다. 아이콘·배지·장식용 위 바·소개 슬라이드·처리방침 링크는 추가하지 않는다.
+[LoginPage.tsx](../frontend/src/pages/LoginPage.tsx)는 시안의 중앙 묶음 순서인 모구미 → 서비스 이름·제목·짧은 소개 → Google 로그인을 따른다. 제목과 모구미가 먼저 보이고, 버튼이 유일한 동작이다. 서비스 소개는 강의 만들기와 복습이 다음 강의를 바꾸는 것을 설명한다. 아이콘·배지·장식용 위 바·소개 슬라이드·처리방침 링크는 추가하지 않는다.
 
 Google 링크는 기존 Roboto 500·44px 높이·흰 바탕·1px 테두리·4px 모서리·18px 로고 SVG·「Google 계정으로 계속하기」를 유지한다. 브랜드 색은 별도 토큰으로 옮겼으며 기본 버튼의 그림자·눌림 효과를 쓰지 않는다. 오류·세션 만료 안내는 같은 중앙 면 안의 `role="status"`로 읽고 포커스를 받는다. 안내가 없으면 제목에 포커스를 둔다. 콜백의 `error`는 값에 관계없이 공통 로그인 실패 안내를 쓴다.
 
@@ -99,29 +99,29 @@ Google 링크는 기존 Roboto 500·44px 높이·흰 바탕·1px 테두리·4px 
 | 주소 | 화면 · 표시 조건 |
 |---|---|
 | `/login` | 기존 로그인. 상태 읽기 없음 |
-| `/apply` | 신청 · `NOT_APPLIED` |
-| `/waiting-approval` | 승인 대기 · `APPLIED` |
-| `/rejected` | 거절됨 · `REJECTED` |
-| `/` | `APPROVED`의 홈(`HomePage`, 제목 「머금」). 처음 열리는 탭. 스트릭과 홈 다섯 칸(§16) |
-| `/new` | `APPROVED`의 새로 배우기(`NewLearningPage`). 위 바 제목 「새로 배우기」·뒤로 가기. 받기 성공 시 `/jobs/{id}`로 이동 |
-| `/courses` | `APPROVED`의 코스 탭(`CoursesPage`). 제목·상태의 목록 행에서 코스 화면으로 이동(§11) |
-| `/roadmaps` | `APPROVED`의 로드맵 탭(`RoadmapsPage`). 제목·설명·진행 한 줄의 목록 행에서 로드맵 화면으로 이동(§11) |
-| `/review` · `/review?courseId={id}` | `APPROVED`의 복습 탭(`ReviewPage`). 전체 또는 해당 코스의 오늘 복습할 카드(§15) |
-| `/profile` | `APPROVED`의 내 정보 탭(`ProfilePage`). 계정·남은 크레딧·다음 채움 날짜·로그아웃·처리방침(§17) |
-| `/jobs/:jobId` | `APPROVED`의 기다리는 화면. 위 바 제목 「기다리는 화면」·뒤로 가기 |
-| `/courses/:courseId` | `APPROVED`의 코스 화면(`CoursePage`). 위 바 제목 「코스」·뒤로 가기. 검토 중·학습 중·다 마침을 같은 주소에서 표시(§9) |
-| `/roadmaps/:roadmapId` | `APPROVED`의 로드맵 화면(`RoadmapPage`). 위 바 제목 「로드맵」·뒤로 가기. 검토 중·진행 중·다 마침을 같은 주소에서 표시(§10) |
-| `/courses/:courseId/lessons/:lessonId` | `APPROVED`의 강의 화면(`LessonPage`). 위 바 제목 「강의」·뒤로 가기(§13) |
-| `/courses/:courseId/done` | `APPROVED`의 축하 화면(`CelebrationPage`). 위 바 제목 「축하 화면」·뒤로 가기(§14) |
+| `/join` | 가입 · `NOT_JOINED` |
+| `/blocked` | 차단됨 · `BLOCKED` |
+| `/` | `ACTIVE`의 홈(`HomePage`, 제목 「머금」). 처음 열리는 탭. 스트릭과 홈 다섯 칸(§16) |
+| `/new` | `ACTIVE`의 새로 배우기(`NewLearningPage`). 위 바 제목 「새로 배우기」·뒤로 가기. 받기 성공 시 `/jobs/{id}`로 이동 |
+| `/courses` | `ACTIVE`의 코스 탭(`CoursesPage`). 제목·상태의 목록 행에서 코스 화면으로 이동(§11) |
+| `/roadmaps` | `ACTIVE`의 로드맵 탭(`RoadmapsPage`). 제목·설명·진행 한 줄의 목록 행에서 로드맵 화면으로 이동(§11) |
+| `/review` · `/review?courseId={id}` | `ACTIVE`의 복습 탭(`ReviewPage`). 전체 또는 해당 코스의 오늘 복습할 카드(§15) |
+| `/profile` | `ACTIVE`의 내 정보 탭(`ProfilePage`). 계정·남은 크레딧·다음 채움 날짜·로그아웃·탈퇴·처리방침·약관(§17) |
+| `/jobs/:jobId` | `ACTIVE`의 기다리는 화면. 위 바 제목 「기다리는 화면」·뒤로 가기 |
+| `/courses/:courseId` | `ACTIVE`의 코스 화면(`CoursePage`). 위 바 제목 「코스」·뒤로 가기. 검토 중·학습 중·다 마침을 같은 주소에서 표시(§9) |
+| `/roadmaps/:roadmapId` | `ACTIVE`의 로드맵 화면(`RoadmapPage`). 위 바 제목 「로드맵」·뒤로 가기. 검토 중·진행 중·다 마침을 같은 주소에서 표시(§10) |
+| `/courses/:courseId/lessons/:lessonId` | `ACTIVE`의 강의 화면(`LessonPage`). 위 바 제목 「강의」·뒤로 가기(§13) |
+| `/courses/:courseId/done` | `ACTIVE`의 축하 화면(`CelebrationPage`). 위 바 제목 「축하 화면」·뒤로 가기(§14) |
 | `/privacy` | 개인정보처리방침 자리. 로그인·상태 읽기 없이 제목·준비 중·돌아가기만 표시 |
+| `/terms` | 이용약관 자리(`TermsPage`). 로그인·상태 읽기 없이 제목·준비 중·돌아가기만 표시 |
 
-계정 화면 세 개는 [AccountPage.tsx](../frontend/src/pages/AccountPage.tsx)에서 상태별로 구성한다. `/`와 계정 주소를 열 때 「나」를 읽어 현재 상태의 주소로 보낸다. 모르는 상태는 기존 불러오기 실패·다시 시도로 처리하며 값을 노출하지 않는다. 승인 대기에 폴링·새로고침 버튼을 두지 않는다. `ACCOUNT_NOT_APPROVED`를 받으면 「나」를 다시 읽어 현재 상태를 반영한다.
+가입·차단됨 화면은 [AccountPage.tsx](../frontend/src/pages/AccountPage.tsx)에서 상태별로 구성한다. `/`와 계정 주소를 열 때 「나」를 읽어 현재 상태의 주소로 보낸다. 모르는 상태는 기존 불러오기 실패·다시 시도로 처리하며 값을 노출하지 않는다. `ACCOUNT_NOT_ACTIVE`를 받으면 「나」를 다시 읽어 현재 상태를 반영한다.
 
-새로 배우기는 [NewLearningPage.tsx](../frontend/src/pages/NewLearningPage.tsx)에서 안내·모구미 묶음 → 흰 입력 면 순서로 구성한다. 입력 면은 24px 모서리·옅은 테두리·안쪽 여백 24px(640px부터 32px), 입력 묶음 간격 32px이며 §3의 공통 컴포넌트를 쓴다. 내용과 보기는 [06 §5](./06-screens.md#5-새로-배우기) · [03 §1.2](./03-generation.md#12-입력--새로-배우기), 길이와 보내는 칸은 [05 §2](./05-api.md#2-만드는-작업--받기-하나--다시-읽기)를 따른다. 필수 입력과 길이 상한을 만족해야 만들기를 누를 수 있다. 요청 중 입력·선택·만들기를 잠그고, 같은 순간의 중복 제출도 한 번만 보낸다. [useJob.ts](../frontend/src/api/useJob.ts)의 `receiveJob(NewLearningRequest)`가 공통 `apiFetch`로 받기를 보내며 자동 재시도하지 않는다. 두 만들 수 없음 거절은 §3의 `CreationBlockedNotice`, 그 밖의 실패는 `FailureNotice`에 서버 문구 원문과 재제출 안내를 보인다. 입력·선택을 보존하며 만들기를 다시 누를 수 있다. 새 토큰은 추가하지 않았다.
+새로 배우기는 [NewLearningPage.tsx](../frontend/src/pages/NewLearningPage.tsx)에서 안내·모구미 묶음 → 흰 입력 면 순서로 구성한다. 입력 면은 24px 모서리·옅은 테두리·안쪽 여백 24px(640px부터 32px), 입력 묶음 간격 32px이며 §3의 공통 컴포넌트를 쓴다. 내용과 보기는 [06 §5](./06-screens.md#5-새로-배우기) · [03 §1.2](./03-generation.md#12-입력--새로-배우기), 길이와 보내는 칸은 [05 §2](./05-api.md#2-만드는-작업--받기-하나--다시-읽기)를 따른다. 필수 입력과 길이 상한을 만족해야 만들기를 누를 수 있다. 요청 중 입력·선택·만들기를 잠그고, 같은 순간의 중복 제출도 한 번만 보낸다. [useJob.ts](../frontend/src/api/useJob.ts)의 `receiveJob(NewLearningRequest)`가 공통 `apiFetch`로 받기를 보내며 자동 재시도하지 않는다. 세 만들 수 없음 거절은 §3의 `CreationBlockedNotice`, 그 밖의 실패는 `FailureNotice`에 서버 문구 원문과 재제출 안내를 보인다. 입력·선택을 보존하며 만들기를 다시 누를 수 있다. 새 토큰은 추가하지 않았다.
 
-시안의 핵심 순서를 맞춰 모구미·제목 → 계정 → 저장 정보 안내 → 신청·계정 전환으로 구성한다. 승인 대기는 제목 뒤에 알림 없음 안내를 먼저 두고, 계정 → 삭제 요청 안내 → 처리방침·로그아웃으로 이어진다. 거절됨은 제목 → 계정 → 남은 정보·삭제 요청 안내 → 처리방침·로그아웃 순서다. 처리방침 링크는 안내 영역에 두며 보라 글자·밑줄·최소 높이 44px·공통 포커스 outline을 쓴다. 처리방침의 돌아가기는 `/`에서 현재 상태를 다시 읽는 방식이다.
+시안의 핵심 순서를 맞춰 가입은 모구미·제목 → 계정 → 저장 정보 안내·처리방침 보기 → `CheckboxField`의 이용약관 동의 체크·약관 보기 → 가입·계정 전환으로 구성한다. 체크 전에는 가입을 누를 수 없으며, 처리방침에는 동의 체크를 두지 않는다. 차단됨은 모구미·제목 → 계정 → 남은 기록·삭제 요청 안내 → 처리방침·로그아웃 순서다. 링크는 보라 글자·밑줄·최소 높이 44px·공통 포커스 outline을 쓴다. 처리방침·약관 자리 화면의 돌아가기는 `/`에서 현재 상태를 다시 읽는 방식이다.
 
-제목은 진입 시 포커스를 받고 문서 제목도 바꾼다. 신청·로그아웃 요청 중에는 화면의 동작 버튼을 잠근다. 신청 성공 응답은 「나」 캐시에 반영하고, 로그아웃 성공은 캐시를 지운다. 동작 실패는 무엇이 안 됐는지·서버 문구 원문·다시 시도를 `role="alert"`와 함께 표시한다. 연결 실패는 기술 상세 없이 연결 안내를 쓴다. 「연결하지 못했어요. 다시 시도해 주세요.」는 [api/client.ts](../frontend/src/api/client.ts)의 공통 상수 `CONNECTION_ERROR_MESSAGE`이며, 서버 문구가 없거나 성공 응답의 본문 모양이 틀릴 때 `ApiError` 메시지로도 쓴다. 처리방침 본문·요약·운영자 연락처는 넣지 않는다.
+제목은 진입 시 포커스를 받고 문서 제목도 바꾼다. 가입·로그아웃 요청 중에는 동의 체크와 화면의 동작 버튼을 잠그고 같은 순간의 중복 제출을 막는다. 가입은 `POST /api/account/join`에 `{"termsAgreed": true}`를 보내며, 성공 응답은 「나」 캐시에 반영해 현재 상태의 주소(새 가입은 홈)로 이동하고, 로그아웃 성공은 캐시를 지운다. 동작 실패는 무엇이 안 됐는지·서버 문구 원문·다시 시도를 `role="alert"`와 함께 표시한다. 연결 실패는 기술 상세 없이 연결 안내를 쓴다. 「연결하지 못했어요. 다시 시도해 주세요.」는 [api/client.ts](../frontend/src/api/client.ts)의 공통 상수 `CONNECTION_ERROR_MESSAGE`이며, 서버 문구가 없거나 성공 응답의 본문 모양이 틀릴 때 `ApiError` 메시지로도 쓴다. 처리방침·약관 본문·요약·운영자 연락처는 넣지 않는다. 가입 실패 뒤 동의를 풀면 다시 시도도 잠근다.
 
 ## 5. 모구미 사본
 
@@ -138,13 +138,13 @@ sips -Z 384 docs/design/assets/mogumi-reading.png --out frontend/src/assets/mogu
 
 공통 카드·추가 버튼 모양·애니메이션은 처음 필요한 TASK에서 정한다. 홈 배치·홈 페이지 안의 영역 틀(`HomeSection` — 공통 컴포넌트가 아니다)은 `11-home-credits` step 6에서 §16으로 정했다. 확인 펼침은 `9-card-review` step 3에서 §3·§15의 `InlineConfirmation`으로 정했다. 상태 표시·진도 막대는 `7-course-planning` step 8에서 §3의 공통 컴포넌트로 정했다. 글 입력·여러 줄 입력·선택 버튼 묶음·체크·칸 오류는 `7-course-planning` step 7에서 §3의 공통 컴포넌트로 정했다. 지금의 중앙 면과 안내 문단을 미리 카드 컴포넌트로 만들지 않는다. 다크 모드는 미정 항목이 아니라 MVP에서 제외한 기능이다(ADR-064).
 
-## 7. 승인 뒤 화면의 틀
+## 7. 가입 뒤 화면의 틀
 
 `6-job-worker` step 6에서 정한다. 주소는 §4.1, 화면 구분과 탭 순서는 [06 §2.1~2.3](./06-screens.md#21-형태와-모양의-원칙)을 따른다. 홈은 `11-home-credits` step 6에서 §16의 화면으로, 내 정보는 step 7에서 §17의 화면으로 채웠다. 코스·로드맵 탭은 같은 TASK의 step 9에서 §11의 목록으로 채웠다. 나머지 내용은 해당 TASK에서 채운다.
 
 | 이름 · 경로 | 모양 · 동작 · 상태 |
 |---|---|
-| `AppLayout` · [components/AppLayout.tsx](../frontend/src/components/AppLayout.tsx) | `RequireAuth`가 전달한 `Me` outlet context를 읽어 `APPROVED`만 표시한다. 승인 전에는 `/`의 기존 계정 상태 분기를 거친다. 본문은 `children`으로 받고 틀이 `main` 하나를 제공한다. 바탕·기본 글꼴·색은 §2 공통 토큰. 본문은 가로 16px·위 24px 여백, 최대 폭 768px·가운데 정렬이며 자연스럽게 스크롤한다. 1024px부터 왼쪽에 사이드바 폭만큼 256px 여백, 본문 가로·아래 여백 32px. |
+| `AppLayout` · [components/AppLayout.tsx](../frontend/src/components/AppLayout.tsx) | `RequireAuth`가 전달한 `Me` outlet context를 읽어 `ACTIVE`만 표시한다. 가입 전·차단됨은 `/`의 계정 상태 분기를 거친다. 본문은 `children`으로 받고 틀이 `main` 하나를 제공한다. 바탕·기본 글꼴·색은 §2 공통 토큰. 본문은 가로 16px·위 24px 여백, 최대 폭 768px·가운데 정렬이며 자연스럽게 스크롤한다. 1024px부터 왼쪽에 사이드바 폭만큼 256px 여백, 본문 가로·아래 여백 32px. |
 | 아래 탭 바 · `AppLayout` 안 | 1024px 미만에서 화면 아래 고정, 흰 면·위 테두리·높이 80px·안쪽 여백 8px. 다섯 링크가 같은 폭으로 아이콘 위·글자 아래 배치된다. 본문 아래 96px 여백을 두어 가림을 막는다. |
 | 사이드바 · `AppLayout` 안 | 1024px부터 왼쪽 고정·폭 256px·전체 높이·흰 면·오른쪽 테두리·안쪽 여백 16px. 위에 모구미와 「머금」 로고, 아래 다섯 링크를 세로로 둔다. 아래 탭 바는 숨긴다. |
 | 탭 링크 · `AppLayout` 안 | 홈·코스·로드맵·복습·내 정보 순서. React Router `NavLink`로 같은 브라우저 탭에서 이동한다. 현재 탭은 `aria-current="page"`·보라 글자·굵은 글자·`surface-soft` 바탕, 나머지는 보조 글자·600 굵기이며 hover는 안내 바탕. 홈은 `/`에서만 활성, 다른 탭은 해당 주소의 하위 화면에서도 활성이다. 터치 영역 최소 44px, 공통 2px 포커스 outline·2px offset. |
@@ -152,7 +152,7 @@ sips -Z 384 docs/design/assets/mogumi-reading.png --out frontend/src/assets/mogu
 | 탭 아이콘 · `AppLayout` 안 | [guide §3](./design/guide.md#3-표준-내비게이션-5대-탭-아이콘-navigation-icons)의 홈·학사모·경로 노드·카드 덱·프로필 인라인 SVG를 그대로 사용한다. 24×24px·`currentColor`·선 두께 2, `aria-hidden`·`focusable="false"`로 장식 처리하며 접근 가능한 이름은 링크의 글자다. 아이콘 라이브러리는 없다. |
 | `Mogumi` · [components/Mogumi.tsx](../frontend/src/components/Mogumi.tsx) | 기본 `size="page"`는 기존 128px·가운데 정렬. `size="logo"`는 위 바·사이드바의 40px 표시다. 같은 로컬 사본·대체 글·원래 비율을 유지한다. |
 
-뒤 TASK의 탭에서 들어간 화면은 `RequireAuth` 아래에서 `<AppLayout title="기다리는 화면">…본문…</AppLayout>`처럼 사용한다. 탭 첫 화면은 `title` 없이 감싸고 본문에서 제목을 제공한다. 승인 전 화면과 처리방침은 기존 `AccountLayout`을 유지한다.
+뒤 TASK의 탭에서 들어간 화면은 `RequireAuth` 아래에서 `<AppLayout title="기다리는 화면">…본문…</AppLayout>`처럼 사용한다. 탭 첫 화면은 `title` 없이 감싸고 본문에서 제목을 제공한다. 가입·차단됨 화면과 처리방침·약관은 기존 `AccountLayout`을 유지한다.
 
 너비 분기는 jsdom에서 실제 레이아웃을 계산하지 않으므로 `lg`(1024px) 표시·숨김, `w-64` 사이드바, `h-14` 위 바, 본문 여백의 클래스·구조를 시험한다. 실제 브라우저의 너비별 배치·가림·포커스 테두리 렌더링을 검증한 것으로 보지는 않는다.
 
@@ -188,7 +188,7 @@ sips -Z 384 docs/design/assets/mogumi-reading.png --out frontend/src/assets/mogu
 
 강의 목록은 이름 있는 `ol`이며 각 행은 순서·제목 → 한 줄 설명 → 다룰 개념의 이름·정의 순서다. 행은 흰 면·24px 모서리·옅은 테두리·24px 여백(640px부터 32px), 행 사이 16px 간격이다. 개념은 안내 바탕·16px 모서리·작은 글자이며 완료한 강의는 「학습 완료」로 표시한다. 학습 중·다 마침의 강의 제목은 학습 완료했거나 `nextLessonId`인 경우에만 강의 화면 링크다. 그 뒤의 강의는 「앞 강의를 학습 완료하면 열 수 있어요.」를 보이며 링크를 두지 않는다. 검토 중에는 모두 링크가 없다. 보라색 다음에 열 강의 영역의 제목도 같은 강의를 여는 링크이며, 흰 글자·밑줄·흰 포커스 outline을 쓴다.
 
-코스 제목 고치기는 §3의 `TextField`와 저장·취소 버튼을 제목 영역에 펼친다. 편집 중에는 「코스 제목 고치기」 버튼을 비활성화해 입력을 보존하고, 취소·저장 성공으로 닫으면 다시 활성화한다. 보이는 이름만 바뀐다고 안내하며 공백·100 코드 포인트 초과는 저장을 막고 서버의 `title` 칸 오류는 해당 입력과 연결한다. 다시 짜기는 선택적인 「고칠 점」 여러 줄 입력·500 코드 포인트 길이 안내·요청·취소 버튼을 펼친다. 펼침 버튼의 `aria-expanded`는 펼침 상태와 맞추고, `aria-controls`는 입력이 펼쳐져 DOM에 있을 때만 붙인다. 두 펼침은 입력으로 포커스를 옮기며, 제목 저장·취소와 다시 짜기 취소는 원래 버튼으로 돌아간다. 요청 중에는 화면의 입력·동작 버튼을 잠그고 같은 순간의 중복 제출도 막는다. 다시 짜기의 두 만들 수 없음 거절은 §3의 `CreationBlockedNotice`로 보이며, 그 밖의 실패는 서버 문구 원문과 다시 누를 동작을 알린다. 입력은 보존한다.
+코스 제목 고치기는 §3의 `TextField`와 저장·취소 버튼을 제목 영역에 펼친다. 편집 중에는 「코스 제목 고치기」 버튼을 비활성화해 입력을 보존하고, 취소·저장 성공으로 닫으면 다시 활성화한다. 보이는 이름만 바뀐다고 안내하며 공백·100 코드 포인트 초과는 저장을 막고 서버의 `title` 칸 오류는 해당 입력과 연결한다. 다시 짜기는 선택적인 「고칠 점」 여러 줄 입력·500 코드 포인트 길이 안내·요청·취소 버튼을 펼친다. 펼침 버튼의 `aria-expanded`는 펼침 상태와 맞추고, `aria-controls`는 입력이 펼쳐져 DOM에 있을 때만 붙인다. 두 펼침은 입력으로 포커스를 옮기며, 제목 저장·취소와 다시 짜기 취소는 원래 버튼으로 돌아간다. 요청 중에는 화면의 입력·동작 버튼을 잠그고 같은 순간의 중복 제출도 막는다. 다시 짜기의 세 만들 수 없음 거절은 §3의 `CreationBlockedNotice`로 보이며, 그 밖의 실패는 서버 문구 원문과 다시 누를 동작을 알린다. 입력은 보존한다.
 
 [api/useCourse.ts](../frontend/src/api/useCourse.ts)의 `readCourse`·`startCourse`·`updateCourseTitle`은 공통 `apiFetch`를 쓰며, `useCourse`는 코스 하나를 `['courses', courseId]`에 캐시한다. 시작·제목 고치기의 `useCourseAction`은 성공 뒤 진행 중인 읽기를 취소하고 응답 전체로 같은 코스 캐시를 바꾼다. 시작해도 주소를 유지하고 1강을 열지 않는다. 다시 짜기는 [api/useJob.ts](../frontend/src/api/useJob.ts)의 `receiveJob(ReplanCourseRequest)`로 `REPLAN_COURSE`·`courseId`·선택 `feedback`만 보내며, 빈 피드백은 생략하고 서버가 반환한 작업의 `/jobs/{id}`로 이동한다. 이미 있는 작업을 반환해도 같은 경로다. 읽기·쓰기는 자동 재시도하지 않으며, 읽기 실패는 다시 시도 버튼으로 다시 읽는다.
 
@@ -215,7 +215,7 @@ sips -Z 384 docs/design/assets/mogumi-reading.png --out frontend/src/assets/mogu
 
 계획은 이름 있는 `ol`에 왼쪽 2px 연결선·16px 안쪽 여백(640px부터 24px)을 두어 순서를 보인다. 행은 진행 상태 → 순서·코스 제목 → 설명 → 개념의 이름·정의 → 동작 순서다. 짜기 전은 다른 진행과 같은 `StatusBadge`의 「짜기 전」으로 표시하고 이동 링크를 두지 않는다. 학습 중 코스와 서버가 지정한 다음 코스의 행은 보라 테두리로 강조한다. `nextCourse`가 있으면 해당 행에 기본형 「다음 코스 만들기」를 두고, `enabled: false`이면 잠금 안내를 `aria-describedby`로 연결한다. 활성화되면 서버가 준 코스를 받아 기다리는 화면으로 이동한다. 다음 코스의 자격을 화면에서 다시 계산하지 않는다. 완료 비율의 숫자·진도율 문구는 추가하지 않는다.
 
-검토 중에만 코스 제목 고치기를 각 행에 펼친다. 공백·100 코드 포인트 초과는 저장을 막고 보이는 이름만 바뀐다고 안내한다. 서버 칸 오류는 입력과 연결하며 실패 문구와 입력을 보존한다. 제목·피드백 펼침은 입력으로 포커스를 옮기고, 제목 저장·취소와 다시 짜기 취소는 원래 버튼으로 돌아간다. 요청 중에는 입력·동작 버튼을 잠그고 같은 순간의 중복 제출도 한 번만 보낸다. 만들기 받기의 두 만들 수 없음 거절은 §3의 `CreationBlockedNotice`로 보이며, 그 밖의 거절은 문구 원문과 다시 누를 동작을 알린다.
+검토 중에만 코스 제목 고치기를 각 행에 펼친다. 공백·100 코드 포인트 초과는 저장을 막고 보이는 이름만 바뀐다고 안내한다. 서버 칸 오류는 입력과 연결하며 실패 문구와 입력을 보존한다. 제목·피드백 펼침은 입력으로 포커스를 옮기고, 제목 저장·취소와 다시 짜기 취소는 원래 버튼으로 돌아간다. 요청 중에는 입력·동작 버튼을 잠그고 같은 순간의 중복 제출도 한 번만 보낸다. 만들기 받기의 세 만들 수 없음 거절은 §3의 `CreationBlockedNotice`로 보이며, 그 밖의 거절은 문구 원문과 다시 누를 동작을 알린다.
 
 [api/useRoadmap.ts](../frontend/src/api/useRoadmap.ts)의 `useRoadmap`은 공통 `apiFetch`로 로드맵 하나를 읽어 `['roadmaps', roadmapId]`에 캐시한다. §9의 `useCourseAction`은 제목 저장·시작 성공 시 진행 중인 코스 목록·소속 로드맵 읽기도 취소한 뒤, 기존 목록 행과 로드맵 계획 행의 제목·코스 상태를 응답으로 맞춘다. 계획 설명·개념·다른 행은 보존한다. 로드맵의 받기는 `receiveJob(PlanRoadmapCourseRequest | ReplanRoadmapRequest)`로 대상과 선택 피드백만 보내며 빈 피드백은 생략한다. 읽기·쓰기는 자동 재시도하지 않는다.
 
@@ -261,7 +261,7 @@ step 5에서 로컬 Vite의 컴포넌트를 실제 Chromium으로 390px·1280px�
 | 자료 있음·학습 완료 | 같은 제목·본문과 「학습 완료한 강의예요.」 표시. 완료 버튼은 없다. |
 | 자료 없음·작업 있음 | 상태와 관계없이 `/jobs/{id}`로 `replace` 이동한다. 실패한 작업의 동작도 기존 기다리는 화면에서 처리한다. |
 | 자료·작업 없음 | 「강의 자료를 요청하고 있어요.」를 `role="status"`로 보이고 `receiveJob({type: 'MATERIAL', lessonId})`를 호출한다. 받은 작업으로 `replace` 이동한다. |
-| 받기의 두 만들 수 없음 거절 | §3의 `CreationBlockedNotice`와 기존 「코스로 돌아가기」 링크를 같은 영역에 보인다. |
+| 받기의 세 만들 수 없음 거절 | §3의 `CreationBlockedNotice`와 기존 「코스로 돌아가기」 링크를 같은 영역에 보인다. |
 | 읽기·그 밖의 받기 거절 | `FailureNotice`에 실패한 동작·서버 문구 원문(연결 실패는 공통 안내)·「코스로 돌아가기」 링크를 보인다. 오류 code는 표시하지 않는다. |
 
 [api/useLesson.ts](../frontend/src/api/useLesson.ts)의 `useLesson`은 공통 `apiFetch`로 강의 하나를 읽어 `['lessons', lessonId]`에 캐시한다. 읽기·받기·완료는 자동 재시도하지 않는다. 최신 읽기가 끝난 뒤 자료·작업 분기를 결정하므로 기다리는 화면에서 돌아왔을 때 낡은 작업 캐시로 다시 이동하지 않는다. 받기 직전에 `useRef`의 요청 여부를 기록하고 TanStack Query mutation으로 요청 상태를 표시한다. React StrictMode의 효과 재실행에서도 받기를 한 번만 보내며, 주소가 바뀌면 `App`의 `key={pathname}`으로 요청 상태를 새로 시작한다. 받기 결과의 이동은 렌더링에서 처리해 화면을 떠난 뒤 늦은 응답이 이동시키지 않는다.
@@ -315,11 +315,11 @@ step 5에서 로컬 Vite의 컴포넌트를 실제 Chromium으로 390px·1280px�
 
 `11-home-credits` step 7의 [ProfilePage.tsx](../frontend/src/pages/ProfilePage.tsx)는 승인된 사람의 `/profile`에서 제목 없는 §7의 `AppLayout` 안에 표시한다. 본문 제목 「내 정보」는 진입 시 포커스를 받고 문서 제목은 「내 정보 · 머금」이다. 내용 계약은 [06 §13](./06-screens.md#13-내-정보-탭), 크레딧 응답은 [05 §3](./05-api.md#3-읽기--화면마다-한-번)을 따른다. `PlaceholderPage`와 짝 테스트는 사용처가 없어 제거했다.
 
-한 열로 제목 → 계정·크레딧 면 → 로그아웃 → 탈퇴 → 처리방침 보기 순서이며 영역 사이 간격은 24px이다. 홈과 같은 흰 면·24px 모서리·옅은 테두리·24px 여백(640px부터 32px)을 쓴다. 면 안에는 §3의 `AccountIdentity`로 이름·구글 이메일을 표시하고, 그 아래 「남은 크레딧 {숫자}」를 굵은 보라 제목 크기로, 「{월}월 {일}일에 채워져요」를 보조 글자로 표시한다. 날짜는 서버 `yyyy-MM-dd` 문자열을 나누어 월·일의 앞 0만 없애며 `Date`나 브라우저 시간대 변환을 쓰지 않는다. `time`의 `dateTime`에는 서버 날짜 원문을 둔다. 선택 `credit` 칸이 없으면 크레딧 영역 전체를 숨긴다. 새 토큰·공통 컴포넌트 파일은 없다.
+한 열로 제목 → 계정·크레딧 면 → 로그아웃 → 탈퇴 → 처리방침 보기 → 약관 보기 순서이며 영역 사이 간격은 24px이다. 홈과 같은 흰 면·24px 모서리·옅은 테두리·24px 여백(640px부터 32px)을 쓴다. 면 안에는 §3의 `AccountIdentity`로 이름·구글 이메일을 표시하고, 그 아래 「남은 크레딧 {숫자}」를 굵은 보라 제목 크기로, 「{월}월 {일}일에 채워져요」를 보조 글자로 표시한다. 날짜는 서버 `yyyy-MM-dd` 문자열을 나누어 월·일의 앞 0만 없애며 `Date`나 브라우저 시간대 변환을 쓰지 않는다. `time`의 `dateTime`에는 서버 날짜 원문을 둔다. 선택 `credit` 칸이 없으면 크레딧 영역 전체를 숨긴다. 새 토큰·공통 컴포넌트 파일은 없다.
 
 `RequireAuth`의 `Me` outlet context를 표시하고, 탭 진입·재진입 때 `['me']`만 정확히 무효화해 활성 쿼리를 다시 읽는다. 캐시가 신선해도 서버를 다시 읽으며 바뀐 잔액·날짜는 같은 context로 반영한다. 읽기 중과 이미 받은 「나」의 다시 읽기 실패에는 이전 값과 화면을 유지하며 별도 안내를 더하지 않는다. 처음 읽기가 실패해 보일 데이터가 없을 때만 기존 오류 화면과 다시 시도를 보인다. `UNAUTHORIZED`는 데이터가 있어도 기존 로그인 흐름으로 가며, 승인 상태 변경과 모르는 상태는 기존 인증 흐름이 처리한다.
 
-로그아웃은 보조형 `Button`이다. 기존 계정 화면과 같은 본문 없는 `POST /api/auth/logout` 성공 뒤 `['me']` 쿼리 취소 → 캐시 제거 → `/login`으로 replace 이동 순서다. 요청 중 버튼을 잠그고, 실패하면 `FailureNotice`에 실패한 동작·서버 문구(연결 실패는 공통 안내)·다시 시도를 보인다. 처리방침 링크는 `/privacy`이며 보라 글자·밑줄·최소 44px·공통 포커스를 쓴다. 현재 스트릭·학습 통계·기기 목록·원격 로그아웃·크레딧 기록·종류별 값·한 주 몫·만들 수 없음 안내는 두지 않는다.
+로그아웃은 보조형 `Button`이다. 기존 계정 화면과 같은 본문 없는 `POST /api/auth/logout` 성공 뒤 `['me']` 쿼리 취소 → 캐시 제거 → `/login`으로 replace 이동 순서다. 요청 중 버튼을 잠그고, 실패하면 `FailureNotice`에 실패한 동작·서버 문구(연결 실패는 공통 안내)·다시 시도를 보인다. 처리방침 링크는 `/privacy`, 약관 링크는 `/terms`이며 보라 글자·밑줄·최소 44px·공통 포커스를 쓴다. 현재 스트릭·학습 통계·기기 목록·원격 로그아웃·크레딧 기록·종류별 값·한 주 몫·만들 수 없음 안내는 두지 않는다.
 
 `12-delete-withdraw` step 4는 로그아웃과 처리방침 사이에 공통 `InlineConfirmation`의 보조형 입구 「탈퇴」를 둔다. 확인 제목은 「탈퇴할까요?」, 확인 버튼은 「탈퇴하기」이며 안내는 [06 §13의 탈퇴 확인 문구](./06-screens.md#13-내-정보-탭)를 그대로 쓴다. 본문 없는 `POST /api/account/withdraw`가 204로 성공하면 `cancelQueries()`로 모든 진행 중 읽기를 취소하고, `removeQueries()`로 「나」·코스·카드를 포함한 쿼리 캐시를 모두 제거한 뒤 `/login`으로 replace 이동한다. 완료 안내나 완료 화면은 없다. 로그아웃·탈퇴 요청 중에는 입구·확인·취소·로그아웃(실패 뒤 다시 시도 포함)을 잠그며, 공유 `useRef` 잠금으로 같은 순간의 중복 제출과 두 동작의 교차 제출을 막는다. 탈퇴 실패는 `FailureNotice`에 실패한 동작·서버 문구(연결 실패는 공통 안내)를 보이고 확인 펼침과 캐시를 보존해 「탈퇴하기」로 다시 시도한다. 오류 code는 표시하지 않는다.
 

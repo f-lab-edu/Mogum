@@ -6,7 +6,7 @@ import { ApiError } from '../api/client'
 // eslint-disable-next-line react-refresh/only-export-components
 export function isCreationBlockedError(error: unknown): error is ApiError {
   return error instanceof ApiError
-    && (error.code === 'CREDIT_INSUFFICIENT' || error.code === 'TOO_MANY_IN_PROGRESS')
+    && (error.code === 'CREDIT_INSUFFICIENT' || error.code === 'TOO_MANY_IN_PROGRESS' || error.code === 'SERVICE_LIMIT_REACHED')
 }
 
 export default function CreationBlockedNotice({ error, children }: {

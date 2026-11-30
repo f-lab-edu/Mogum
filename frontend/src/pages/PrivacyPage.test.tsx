@@ -22,9 +22,8 @@ test('처리방침 자리는 로그인이나 서버 읽기 없이 제목·준비
 })
 
 test.each([
-  ['NOT_APPLIED', '/apply', '머금 이용 신청'],
-  ['APPLIED', '/waiting-approval', '가입 승인을 기다리고 있어요'],
-  ['REJECTED', '/rejected', '이번에는 함께하지 못하게 되었어요'],
+  ['NOT_JOINED', '/join', '머금 가입'],
+  ['BLOCKED', '/blocked', '차단된 계정이에요'],
 ])('%s 화면에서 처리방침을 열고 돌아가면 현재 상태의 화면을 읽는다', async (status, path, heading) => {
   window.history.replaceState(null, '', path)
   vi.stubGlobal('fetch', vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify({
@@ -40,15 +39,15 @@ test.each([
   expect(fetch).toHaveBeenCalledTimes(2)
 })
 
-test('처리방침에서 돌아올 때 승인이 바뀌었으면 갱신된 상태로 간다', async () => {
-  window.history.replaceState(null, '', '/waiting-approval')
-  let status = 'APPLIED'
+test('처리방침에서 돌아올 때 차단이 풀렸으면 갱신된 상태로 간다', async () => {
+  window.history.replaceState(null, '', '/blocked')
+  let status = 'BLOCKED'
   vi.stubGlobal('fetch', vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify({
     data: { status, email: 'minseo@example.com', name: '민서' },
   })))))
   render(<App />)
   fireEvent.click(await screen.findByRole('link', { name: '처리방침 보기' }))
-  status = 'APPROVED'
+  status = 'ACTIVE'
   fireEvent.click(screen.getByRole('link', { name: '돌아가기' }))
   expect(await screen.findByRole('heading', { name: '머금' })).toBeVisible()
   expect(window.location.pathname).toBe('/')

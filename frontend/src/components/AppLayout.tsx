@@ -55,13 +55,13 @@ export default function AppLayout({ children, title }: { children: ReactNode; ti
   const heading = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
-    if (me.status === 'APPROVED' && title) {
+    if (me.status === 'ACTIVE' && title) {
       document.title = `${title} · 머금`
       heading.current?.focus()
     }
   }, [me.status, title, pathname])
 
-  if (me.status !== 'APPROVED') return <Navigate to="/" replace />
+  if (me.status !== 'ACTIVE') return <Navigate to="/" replace />
 
   return (
     <div className="min-h-dvh bg-canvas font-sans text-body text-text">

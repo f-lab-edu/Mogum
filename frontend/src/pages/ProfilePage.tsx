@@ -61,13 +61,14 @@ export default function ProfilePage() {
       <Button variant="secondary" disabled={busy} onClick={submitLogout}>로그아웃</Button>
       <InlineConfirmation open={confirming} onOpenChange={setConfirming} disabled={busy}
         triggerLabel="탈퇴" title="탈퇴할까요?" confirmLabel="탈퇴하기"
-        message="코스 · 로드맵 · 카드 · 복습 기록 · 크레딧이 모두 지워지고 되돌릴 수 없어요. 다시 쓰려면 새로 신청하고 승인을 받아야 해요."
+        message="코스 · 로드맵 · 카드 · 복습 기록 · 크레딧이 모두 지워지고 되돌릴 수 없어요. 다시 쓰려면 새로 가입해야 해요."
         onConfirm={() => {
           if (submitting.current) return
           submitting.current = true
           withdrawal.mutate()
         }} />
       <Link to="/privacy" className="inline-flex min-h-11 items-center rounded-google font-bold text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">처리방침 보기</Link>
+      <Link to="/terms" className="inline-flex min-h-11 items-center rounded-google font-bold text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">약관 보기</Link>
     </div>
     {logout.isError && <FailureNotice title="로그아웃하지 못했어요." message={logout.error instanceof ApiError ? logout.error.message : CONNECTION_ERROR_MESSAGE}>
       <Button disabled={busy} onClick={submitLogout}>다시 시도</Button>

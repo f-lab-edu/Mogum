@@ -21,7 +21,7 @@ function open(data: unknown = lesson, cached?: unknown) {
   client.setQueryData(['courses', '31'], { title: '이전 진도' })
   clients.push(client)
   const router = createMemoryRouter([{
-    element: <Outlet context={{ status: 'APPROVED' }} />,
+    element: <Outlet context={{ status: 'ACTIVE' }} />,
     children: [
       { path: '/', element: <h1>홈 자리</h1> },
       { path: '/courses/:courseId/lessons/:lessonId', element: <AppLayout title="강의"><LessonPage /></AppLayout> },

@@ -10,12 +10,12 @@ import LoginPage from './LoginPage'
 import ProfilePage from './ProfilePage'
 
 const me: Me = {
-  status: 'APPROVED', name: '김민서', email: 'minseo@example.com',
+  status: 'ACTIVE', name: '김민서', email: 'minseo@example.com',
   credit: { balance: 18, nextRefillDate: '2026-12-02' },
 }
 const response = (data: Me) => new Response(JSON.stringify({ data }))
 const clients: ReturnType<typeof createAuthQueryClient>[] = []
-const withdrawalMessage = '코스 · 로드맵 · 카드 · 복습 기록 · 크레딧이 모두 지워지고 되돌릴 수 없어요. 다시 쓰려면 새로 신청하고 승인을 받아야 해요.'
+const withdrawalMessage = '코스 · 로드맵 · 카드 · 복습 기록 · 크레딧이 모두 지워지고 되돌릴 수 없어요. 다시 쓰려면 새로 가입해야 해요.'
 
 function LoginDestination() {
   const navigationType = useNavigationType()
@@ -179,7 +179,7 @@ test('내 정보는 계정·남은 크레딧·다음 채움 순서로 보이고 
     expect(screen.getByText('12월 2일에 채워져요')).toBeVisible()
   })
   const identity = screen.getByRole('region', { name: '구글 계정' })
-  expect(screen.queryByText('신청 계정')).not.toBeInTheDocument()
+  expect(screen.queryByText('가입 계정')).not.toBeInTheDocument()
   const balance = screen.getByText('남은 크레딧 18')
   const date = screen.getByText('12월 2일에 채워져요')
   expect(identity.compareDocumentPosition(balance) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -195,15 +195,16 @@ test.each(['Asia/Seoul', 'America/Los_Angeles', 'Pacific/Honolulu'])('%s 시간�
 })
 
 test('크레딧 칸이 없으면 잔액과 채움 날짜를 모두 숨긴다', async () => {
-  open({ status: 'APPROVED', name: me.name, email: me.email })
+  open({ status: 'ACTIVE', name: me.name, email: me.email })
   await waitFor(() => expect(fetch).toHaveBeenCalled())
   expect(screen.getByText(me.email)).toBeVisible()
   expect(screen.queryByText(/크레딧|채워져요/)).not.toBeInTheDocument()
 })
 
-test('처리방침 보기는 privacy 주소를 가리킨다', async () => {
+test('처리방침과 약관 보기는 각각 공개 주소를 가리킨다', async () => {
   open()
   expect(await screen.findByRole('link', { name: '처리방침 보기' })).toHaveAttribute('href', '/privacy')
+  expect(screen.getByRole('link', { name: '약관 보기' })).toHaveAttribute('href', '/terms')
 })
 
 test('계정 동작만 두고 스트릭·통계·기기·크레딧 기록이나 종류별 값은 두지 않는다', async () => {

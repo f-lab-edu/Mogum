@@ -20,7 +20,7 @@ function open(data: unknown = review) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
   clients.push(client)
   const router = createMemoryRouter([{
-    element: <Outlet context={{ status: 'APPROVED' }} />,
+    element: <Outlet context={{ status: 'ACTIVE' }} />,
     children: [
       { path: '/', element: <h1>홈 자리</h1> },
       { path: '/roadmaps', element: <h1>목록 자리</h1> },

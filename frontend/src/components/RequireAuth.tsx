@@ -15,7 +15,7 @@ export default function RequireAuth() {
   useEffect(() => {
     if (me.isSuccess && pathname === '/') {
       const path = takeReturnPath()
-      if (path && me.data.status === 'APPROVED') void navigate(path, { replace: true })
+      if (path && me.data.status === 'ACTIVE') void navigate(path, { replace: true })
     }
   }, [me.isSuccess, me.data?.status, pathname, navigate])
 
@@ -32,7 +32,7 @@ export default function RequireAuth() {
     )
   }
 
-  if (!me.data || !['NOT_APPLIED', 'APPLIED', 'APPROVED', 'REJECTED'].includes(me.data.status)) {
+  if (!me.data || !['NOT_JOINED', 'ACTIVE', 'BLOCKED'].includes(me.data.status)) {
     const message = me.error instanceof ApiError && me.error.code === 'RATE_LIMITED'
       ? messages.rateLimited : messages.loadFailed
 

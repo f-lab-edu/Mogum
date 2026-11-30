@@ -8,6 +8,7 @@ import { redirectToLogin } from './lib/authNavigation'
 import LoginPage from './pages/LoginPage'
 import AccountPage from './pages/AccountPage'
 import PrivacyPage from './pages/PrivacyPage'
+import TermsPage from './pages/TermsPage'
 import ProfilePage from './pages/ProfilePage'
 import WaitingPage from './pages/WaitingPage'
 import NewLearningPage from './pages/NewLearningPage'
@@ -29,9 +30,8 @@ function ApplicationRoutes() {
       <Routes>
         <Route element={<RequireAuth />}>
           <Route path="/" element={<AccountPage />} />
-          <Route path="/apply" element={<AccountPage />} />
-          <Route path="/waiting-approval" element={<AccountPage />} />
-          <Route path="/rejected" element={<AccountPage />} />
+          <Route path="/join" element={<AccountPage />} />
+          <Route path="/blocked" element={<AccountPage />} />
           <Route path="/courses" element={<AppLayout><CoursesPage /></AppLayout>} />
           <Route path="/roadmaps" element={<AppLayout><RoadmapsPage /></AppLayout>} />
           <Route path="/review" element={<AppLayout><ReviewPage key={pathname + search} /></AppLayout>} />
@@ -45,6 +45,7 @@ function ApplicationRoutes() {
         </Route>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />
+        <Route path="/terms" element={<TermsPage />} />
       </Routes>
     </QueryClientProvider>
   )

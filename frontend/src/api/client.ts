@@ -9,7 +9,7 @@ export type ApiErrorCode =
   | 'FIELD_INVALID'
   | 'INTERNAL_ERROR'
   | 'RATE_LIMITED'
-  | 'ACCOUNT_NOT_APPROVED'
+  | 'ACCOUNT_NOT_ACTIVE'
   // Preserve unknown server codes while keeping known codes available for completion.
   | (string & Record<never, never>)
 
