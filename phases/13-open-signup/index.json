@@ -71,7 +71,15 @@
     {
       "step": 5,
       "name": "terms-agreement-keep",
-      "status": "pending"
+      "status": "completed",
+      "summary": "기존 앱 수명의 TanStack Query 메모리 캐시(gcTime=Infinity)와 useSyncExternalStore로 별도 저장소 없이 동의를 즉시 반영하고 약관·처리방침 이동/돌아가기/뒤로 가기 뒤 유지; 새로 고침·가입 성공·두 화면의 로그아웃 성공·계정 전환 클릭 때 초기화, 시험별 새 캐시 격리와 장시간 읽기 시험·UI_GUIDE 반영; frontend test 653개·lint·build 통과, 지정 저장소 검색의 기존 인증 sessionStorage·CSRF 쿠키 읽기 6곳은 유지하고 동의 저장소 사용 없음 확인",
+      "started_at": "2026-12-01T06:58:10+0900",
+      "completed_at": "2026-12-01T07:03:08+0900",
+      "review_notes": [
+        "frontend/src/pages/AccountPage.tsx:33 · frontend/src/pages/ProfilePage.tsx:21 — 캐시 키 `['termsAgreed']` 가 두 파일에 문자열로 따로 적혀 있다. 한쪽만 바꾸면 로그아웃 때 지우는 동작이 조용히 깨진다 → 키를 상수 하나(예: `api/` 아래)로 두고 두 곳이 함께 쓰게 하는 것을 고려한다.",
+        "frontend/src/pages/AccountPage.tsx:36 — `setQueryDefaults` 를 체크할 때마다 부른다. 지금은 동작에 문제가 없다. 다만 `ProfilePage` 가 먼저 `setQueryData(false)` 를 하면 그 쿼리는 기본 gcTime 으로 만들어진다. 값이 false 이고, 쿼리가 지워져도 false 로 읽히므로 결과는 같다. 정리한다면 기본값을 `createAuthQueryClient` 한 곳에서 정하는 방법도 있다.",
+        "검증 절차의 grep(`localStorage|sessionStorage|indexedDB|document.cookie`)은 기존 코드 `api/client.ts:49`(CSRF 쿠키) · `lib/authNavigation.ts`(sessionStorage) 때문에 원래부터 비어 있지 않다. 다음 step 을 쓸 때는 검사 대상을 바뀐 파일로 좁히는 것이 좋다."
+      ]
     }
   ],
   "created_at": "2026-11-30T13:06:33+0900",
