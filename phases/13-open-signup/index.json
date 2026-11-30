@@ -19,7 +19,15 @@
     {
       "step": 1,
       "name": "join-api",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-11-30T13:20:56+0900",
+      "summary": "약관 동의 가입 API와 인증·로그 이름 전환, 문서 반영, test 2846개·build 통과; 옛 시험 대응: ApplyControllerIntegrationTest의 첫 몫·세션 회전/주인 색인·재가입·기존 상태/DB 보존·CSRF·안전한 단일 접근 로그·채움 실패 롤백 → JoinControllerIntegrationTest(약관 시각/설정 버전/다음 채움·동의 누락/false/null·본문 표식 비노출·옛 경로 404 추가), ApplyServiceTest의 첫 가입/4시 경계·회원/신원 재가입 보존 → JoinServiceTest, SecurityConfigurationApprovalIntegrationTest의 계정 동작·기본 거절/메서드 제한·CSRF/401 우선·차단 풀기 반영 → SecurityConfigurationActiveIntegrationTest(코스/탈퇴 권한·차단 즉시 반영·나의 세 상태/크레딧 모양 추가); UserIdentityLockImplIntegrationTest의 두 세션/같은 세션 동시 신청·실제 DB 잠금 대기·단일 사용자/채움 기록 → 동시 가입으로 유지, OAuthLoginHandlerIntegrationTest의 가입 전 세션/안전한 INFO 로그·탈퇴 후 새 회원/기록 및 기존 나/필터/도메인 권한 시험을 새 이름으로 유지; 다음 화면 계약: POST /api/account/join {termsAgreed:true} → ApiResponse<MeResponse>, GET /api/me status=NOT_JOINED|ACTIVE|BLOCKED, ACTIVE만 credit:{balance,nextRefillDate}, 미동의 FIELD_INVALID termsAgreed:REQUIRED(400), 가입 전/차단됨 ACCOUNT_NOT_ACTIVE(403), 로그 login result=not_joined",
+      "completed_at": "2026-11-30T13:30:14+0900",
+      "review_notes": [
+        "backend/src/main/java/com/mogum/auth/AccountPrincipal.java:9 — 세션 속성 키를 `mogum.notAppliedAccount` 에서 `mogum.notJoinedAccount` 로 바꾸고 직렬화 클래스도 `NotApplied` 에서 `NotJoined` 로 바꿨다. 배포 때 남아 있는 가입 전 세션은 `SessionUserFilter` 가 신원을 찾지 못해 401 이 되고, 사용자는 다시 로그인하면 된다. 옛 속성은 읽히지 않으므로 역직렬화 오류는 나지 않을 것으로 본다. 다만 배포 절차나 phase 리뷰에서 이렇게 된다는 사실을 한 줄 적어 두면 좋다.",
+        "docs/05-api.md §1.1 — 계약 문장은 「가입(가입 전만)」인데, 구현과 step 지시는 `BLOCKED` 도 `POST /api/account/join` 을 부를 수 있게 하고 `BLOCKED` 를 성공으로 돌려준다. §4 계약(「이미 가입한 사람(가입 · 차단됨)이 다시 가입하면 지금 상태를 성공」)과는 맞는다. 다만 §1.1 의 「(가입 전만)」은 화면이 쓰는 경우를 말하는 것으로 읽힐 수 있다. 계약 문장은 step 이 고치지 못하므로, phase 리뷰에서 사람이 이 괄호의 뜻을 정리하면 된다.",
+        "backend/src/test/java/com/mogum/auth/SecurityConfigurationActiveIntegrationTest.java:132 — `reloadsUnblockedStatusForExistingSession` 은 값이 `BLOCKED` 하나뿐인 `@ParameterizedTest` 다. 동작에는 영향이 없다. 옛 시험의 모양을 그대로 옮긴 것이라 `@Test` 로 줄여도 된다."
+      ]
     },
     {
       "step": 2,
