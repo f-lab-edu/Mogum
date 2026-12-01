@@ -67,7 +67,7 @@ class StreakReadServiceIntegrationTest {
 	@DisplayName("복습 스트릭은 오늘 또는 어제부터 채운 날이 이어지는 동안만 센다")
 	void countsConsecutiveReviewDays(String offsets, int days, boolean filledToday) {
 		// given
-		var user = userRepository.save(UserFixtures.approved("me@example.com"));
+		var user = userRepository.save(UserFixtures.active("me@example.com"));
 		var card = card(user.getId());
 		if (!offsets.isEmpty()) {
 			Arrays.stream(offsets.split(" ")).mapToLong(Long::parseLong)
@@ -84,7 +84,7 @@ class StreakReadServiceIntegrationTest {
 	@DisplayName("오늘 강의 학습 완료만으로도 스트릭을 채우며 생성 시각을 세지 않는다")
 	void fillsTodayFromLessonCompletionOnly() {
 		// given
-		var user = userRepository.save(UserFixtures.approved("me@example.com"));
+		var user = userRepository.save(UserFixtures.active("me@example.com"));
 		testClock.set(NOW.minus(Duration.ofDays(10)));
 		completedLesson(user.getId(), NOW);
 		testClock.set(NOW);
@@ -98,7 +98,7 @@ class StreakReadServiceIntegrationTest {
 	@DisplayName("복습과 학습 완료를 합쳐 세고 같은 날 여러 번 해도 하루다")
 	void mergesReviewsAndCompletionsWithoutDuplicatingDays() {
 		// given
-		var user = userRepository.save(UserFixtures.approved("me@example.com"));
+		var user = userRepository.save(UserFixtures.active("me@example.com"));
 		var card = card(user.getId());
 		reviewAt(card, NOW);
 		reviewAt(card, NOW.plusSeconds(60));
@@ -124,7 +124,7 @@ class StreakReadServiceIntegrationTest {
 	@DisplayName("복습과 학습 완료 모두 서울 03시59분은 전날이고 지금이 03시30분이면 오늘도 전날이다")
 	void usesSeoulFourAmBoundary(Instant now, Instant activityAt, int days, boolean filledToday, boolean lesson) {
 		// given
-		var user = userRepository.save(UserFixtures.approved("me@example.com"));
+		var user = userRepository.save(UserFixtures.active("me@example.com"));
 		if (lesson) {
 			completedLesson(user.getId(), activityAt);
 		} else {
@@ -141,9 +141,9 @@ class StreakReadServiceIntegrationTest {
 	@DisplayName("남의 복습과 학습 완료 및 내 미완료 강의는 스트릭을 채우지 않는다")
 	void excludesForeignActivityAndUncompletedLessons() {
 		// given
-		var user = userRepository.save(UserFixtures.approved("me@example.com"));
+		var user = userRepository.save(UserFixtures.active("me@example.com"));
 		card(user.getId());
-		var other = userRepository.save(UserFixtures.approved("other@example.com"));
+		var other = userRepository.save(UserFixtures.active("other@example.com"));
 		reviewAt(card(other.getId()), NOW);
 		completedLesson(other.getId(), NOW);
 		testClock.set(NOW);
@@ -157,7 +157,7 @@ class StreakReadServiceIntegrationTest {
 	@DisplayName("코스 지워짐 카드의 남아 있는 복습 기록도 스트릭을 채운다")
 	void countsRetainedReviewsFromDeletedCourses() {
 		// given
-		var user = userRepository.save(UserFixtures.approved("me@example.com"));
+		var user = userRepository.save(UserFixtures.active("me@example.com"));
 		var card = card(user.getId());
 		reviewAt(card, NOW);
 		jdbcTemplate.update("UPDATE cards SET status = 'COURSE_DELETED', lesson_id = NULL WHERE id = ?",
@@ -173,7 +173,7 @@ class StreakReadServiceIntegrationTest {
 	@DisplayName("지운 복습과 학습 완료는 남지 않고 스트릭에서도 빠진다")
 	void reflectsDeletedActivity() {
 		// given
-		var user = userRepository.save(UserFixtures.approved("me@example.com"));
+		var user = userRepository.save(UserFixtures.active("me@example.com"));
 		var card = card(user.getId());
 		reviewAt(card, NOW);
 		completedLesson(user.getId(), NOW);
@@ -194,7 +194,7 @@ class StreakReadServiceIntegrationTest {
 	@DisplayName("스트릭 HTTP는 두 칸만 반환하고 카드와 복습 및 학습 완료 시각을 바꾸지 않는다")
 	void readsThroughHttpWithoutChangingData() {
 		// given
-		var user = userRepository.save(UserFixtures.approved("me@example.com"));
+		var user = userRepository.save(UserFixtures.active("me@example.com"));
 		var card = card(user.getId());
 		reviewAt(card, NOW);
 		completedLesson(user.getId(), NOW.minus(Duration.ofDays(1)));
@@ -214,14 +214,14 @@ class StreakReadServiceIntegrationTest {
 	@DisplayName("홈 오늘 복습은 기존 전체 복습의 수와 같고 0도 싣고 아무것도 바꾸지 않는다")
 	void readsSameUnfilteredReviewCount(boolean due) {
 		// given
-		var user = userRepository.save(UserFixtures.approved("me@example.com"));
+		var user = userRepository.save(UserFixtures.active("me@example.com"));
 		var first = card(user.getId());
 		var second = card(user.getId());
 		if (due) {
 			schedule(first);
 			schedule(second);
 		}
-		var other = userRepository.save(UserFixtures.approved("other@example.com"));
+		var other = userRepository.save(UserFixtures.active("other@example.com"));
 		var foreign = card(other.getId());
 		schedule(foreign);
 		int expected = todayReviewService.count(user.getId(), null);
@@ -248,10 +248,10 @@ class StreakReadServiceIntegrationTest {
 	}
 
 	@ParameterizedTest(name = "경로={0}, 상태={1}")
-	@CsvSource({"/api/home/reviews,APPLIED", "/api/home/reviews,REJECTED",
-		"/api/home/streak,APPLIED", "/api/home/streak,REJECTED"})
-	@DisplayName("승인되지 않은 사람의 홈 읽기는 기존 승인 필요 오류로 거절한다")
-	void rejectsUnapprovedRequests(String path, UserStatus status) {
+	@CsvSource({"/api/home/reviews,BLOCKED",
+		"/api/home/streak,BLOCKED"})
+	@DisplayName("차단된 사람의 홈 읽기는 기존 계정 권한 오류로 거절한다")
+	void rejectsInactiveRequests(String path, UserStatus status) {
 		// given
 		var user = userRepository.save(UserFixtures.withStatus(UserFixtures.user("me@example.com"), status));
 		var client = testRequests.asUser(user.getId());
@@ -259,7 +259,7 @@ class StreakReadServiceIntegrationTest {
 		var response = client.get().uri(path).exchange();
 		// then
 		response.expectStatus().isForbidden().expectBody().json(
-			"{\"code\":\"ACCOUNT_NOT_APPROVED\",\"message\":\"승인된 계정이 필요합니다\"}", JsonCompareMode.STRICT);
+			"{\"code\":\"ACCOUNT_NOT_ACTIVE\",\"message\":\"가입한 계정이 필요합니다\"}", JsonCompareMode.STRICT);
 	}
 
 	private Card card(long userId) {

@@ -40,8 +40,8 @@ class HomeJobControllerIntegrationTest {
 	@DisplayName("홈 작업은 실제 로그인 회원의 작업만 작업 하나 읽기와 같은 응답으로 반환한다")
 	void returnsOwnedJobMatchingSingleReadOverHttp() {
 		// given
-		long owner = userRepository.save(UserFixtures.approved("me@example.com")).getId();
-		long other = userRepository.save(UserFixtures.approved("other@example.com")).getId();
+		long owner = userRepository.save(UserFixtures.active("me@example.com")).getId();
+		long other = userRepository.save(UserFixtures.active("other@example.com")).getId();
 		var input = new LearningInput("자바", Level.BEGINNER, null, Purpose.WORK, null, "비공개 메모");
 		var job = generationJobRepository.save(GenerationJobFixtures.newCourse(owner, input));
 		generationJobRepository.save(GenerationJobFixtures.newCourse(other, input));
@@ -70,9 +70,9 @@ class HomeJobControllerIntegrationTest {
 	}
 
 	@ParameterizedTest(name = "상태={0}")
-	@EnumSource(value = UserStatus.class, names = {"APPLIED", "REJECTED"})
-	@DisplayName("신청 또는 거절 계정은 홈 작업을 읽을 수 없다")
-	void rejectsUnapprovedRead(UserStatus status) {
+	@EnumSource(value = UserStatus.class, names = {"BLOCKED"})
+	@DisplayName("차단된 계정은 홈 작업을 읽을 수 없다")
+	void rejectsInactiveRead(UserStatus status) {
 		// given
 		long user = userRepository.save(UserFixtures.withStatus(UserFixtures.user("me@example.com"), status)).getId();
 		var client = testRequests.asUser(user);
@@ -81,21 +81,21 @@ class HomeJobControllerIntegrationTest {
 		var response = client.get().uri("/api/home/jobs").exchange();
 
 		// then
-		response.expectStatus().isForbidden().expectBody().jsonPath("$.code").isEqualTo("ACCOUNT_NOT_APPROVED");
+		response.expectStatus().isForbidden().expectBody().jsonPath("$.code").isEqualTo("ACCOUNT_NOT_ACTIVE");
 	}
 
 	@Test
-	@DisplayName("신청 전 신원 세션은 홈 작업을 읽을 수 없다")
-	void rejectsNotAppliedRead() {
+	@DisplayName("가입 전 신원 세션은 홈 작업을 읽을 수 없다")
+	void rejectsNotJoinedRead() {
 		// given
-		var cookie = new TestSessions(jdbcIndexedSessionRepository).createNotApplied(
-			new AccountPrincipal.NotApplied("google", "sub", "me@example.com", "나"));
+		var cookie = new TestSessions(jdbcIndexedSessionRepository).createNotJoined(
+			new AccountPrincipal.NotJoined("google", "sub", "me@example.com", "나"));
 		var client = testRequests.anonymous().mutate().defaultCookie(cookie.getName(), cookie.getValue()).build();
 
 		// when
 		var response = client.get().uri("/api/home/jobs").exchange();
 
 		// then
-		response.expectStatus().isForbidden().expectBody().jsonPath("$.code").isEqualTo("ACCOUNT_NOT_APPROVED");
+		response.expectStatus().isForbidden().expectBody().jsonPath("$.code").isEqualTo("ACCOUNT_NOT_ACTIVE");
 	}
 }

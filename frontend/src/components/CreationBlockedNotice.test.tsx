@@ -6,6 +6,7 @@ import CreationBlockedNotice, { isCreationBlockedError } from './CreationBlocked
 
 test.each([
   ['CREDIT_INSUFFICIENT', '크레딧이 부족합니다. 2026-12-18에 다시 채워집니다'],
+  ['SERVICE_LIMIT_REACHED', '이번 달에는 더 만들 수 없어요. 2026-12-01부터 다시 만들 수 있어요'],
   ['TOO_MANY_IN_PROGRESS', '지금 만드는 것이 끝나면 다시 시도해 주세요'],
 ])('%s 안내는 서버 문구 그대로 보이고 크레딧 부족에만 내 정보 링크를 둔다', (code, message) => {
   render(<MemoryRouter><CreationBlockedNotice error={new ApiError(409, code, message)} /></MemoryRouter>)
@@ -31,12 +32,13 @@ test('서버가 바꾼 문구도 날짜나 안내를 덧붙이지 않고 그대�
 
 test.each([
   [new ApiError(409, 'CREDIT_INSUFFICIENT', '서버 안내'), true],
+  [new ApiError(409, 'SERVICE_LIMIT_REACHED', '서버 안내'), true],
   [new ApiError(409, 'TOO_MANY_IN_PROGRESS', '서버 안내'), true],
   [new ApiError(400, 'FIELD_INVALID', '서버 안내'), false],
   [new ApiError(409, 'REPLAN_NOT_ALLOWED', '서버 안내'), false],
   [new ApiError(409, 'FUTURE_CODE', '서버 안내'), false],
   [new Error('CREDIT_INSUFFICIENT'), false],
   [null, false],
-])('오류 %s는 두 서버 code일 때만 만들 수 없음으로 가른다', (error, expected) => {
+])('오류 %s는 세 서버 code일 때만 만들 수 없음으로 가른다', (error, expected) => {
   expect(isCreationBlockedError(error)).toBe(expected)
 })

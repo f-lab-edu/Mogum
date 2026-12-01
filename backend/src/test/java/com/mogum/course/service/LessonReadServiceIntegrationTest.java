@@ -55,7 +55,7 @@ class LessonReadServiceIntegrationTest {
 	@DisplayName("열 수 있는 강의 읽기는 본문 유무에 맞춰 반환하고 코스의 마지막으로 연 때만 적는다")
 	void readsWithoutGenerating(boolean material) {
 		// given
-		long userId = userRepository.save(UserFixtures.approved("me@example.com")).getId();
+		long userId = userRepository.save(UserFixtures.active("me@example.com")).getId();
 		var course = course(userId);
 		var lesson = lessonRepository.save(LessonFixtures.lesson(course, 1));
 		if (material) {
@@ -88,7 +88,7 @@ class LessonReadServiceIntegrationTest {
 	@DisplayName("자료가 없으면 같은 강의의 작업 ID와 상태를 읽고 작업과 크레딧은 바꾸지 않는다")
 	void readsMaterialJobs(String status) {
 		// given
-		long userId = userRepository.save(UserFixtures.approved("me@example.com")).getId();
+		long userId = userRepository.save(UserFixtures.active("me@example.com")).getId();
 		var lesson = lessonRepository.save(LessonFixtures.lesson(course(userId), 1));
 		var other = lessonRepository.save(LessonFixtures.lesson(lesson.getCourse(), 2));
 		generationJobRepository.save(GenerationJobFixtures.material(userId, other.getId()));
@@ -115,7 +115,7 @@ class LessonReadServiceIntegrationTest {
 	@DisplayName("완료한 강의를 다시 읽으면 본문과 완료 여부를 반환하고 작업은 생략한다")
 	void rereadsCompletedMaterial() {
 		// given
-		long userId = userRepository.save(UserFixtures.approved("me@example.com")).getId();
+		long userId = userRepository.save(UserFixtures.active("me@example.com")).getId();
 		var course = courseRepository
 			.save(CourseFixtures.withStatus(CourseFixtures.single(userId), CourseStatus.COMPLETED));
 		var lesson = lessonRepository
@@ -139,7 +139,7 @@ class LessonReadServiceIntegrationTest {
 	@DisplayName("남의 강의와 없는 강의 및 열 수 없는 강의는 거절하고 마지막으로 연 때도 적지 않는다")
 	void rejectsInaccessibleLessons(String scenario) {
 		// given
-		long userId = userRepository.save(UserFixtures.approved("me@example.com")).getId();
+		long userId = userRepository.save(UserFixtures.active("me@example.com")).getId();
 		long owner = scenario.equals("FOREIGN") ? userRepository.save(UserFixtures.user("other@example.com")).getId()
 			: userId;
 		var course = courseRepository.save(CourseFixtures.withStatus(CourseFixtures.single(owner),

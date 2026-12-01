@@ -50,7 +50,7 @@ class JpaCourseDeletionRepositoryIntegrationTest {
 	@DisplayName("로드맵과 모든 코스 및 강의의 작업을 상태와 상관없이 함께 잠그고 다른 결과의 작업은 제외한다")
 	void locksEveryRoadmapJobBeforeReturning() {
 		// given
-		long userId = userRepository.save(UserFixtures.approved("me@example.com")).getId();
+		long userId = userRepository.save(UserFixtures.active("me@example.com")).getId();
 		var roadmap = roadmapRepository.save(RoadmapFixtures.roadmap(userId));
 		var first = courseRepository.save(CourseFixtures.inRoadmap(roadmap, 1, "첫", "계획", List.of()));
 		var second = courseRepository.save(CourseFixtures.inRoadmap(roadmap, 2, "다음", "계획", List.of()));

@@ -61,14 +61,14 @@ class HomeCourseReadServiceIntegrationTest {
 	@DisplayName("이어서 배우기는 코스 읽기와 같은 다음 강의를 반환하고 DB의 상태와 시각을 바꾸지 않는다")
 	void sharesNextLessonWithoutMutation() {
 		// given
-		long userId = userRepository.save(UserFixtures.approved("me@example.com")).getId();
+		long userId = userRepository.save(UserFixtures.active("me@example.com")).getId();
 		var course = CourseFixtures.withStatus(CourseFixtures.single(userId), CourseStatus.LEARNING);
 		course.openLesson(testClock.instant());
 		courseRepository.save(course);
 		lessonRepository.save(LessonFixtures.withCompletedAt(LessonFixtures.lesson(course, 1), testClock.instant()));
 		var next = lessonRepository.save(LessonFixtures.lesson(course, 2));
 		var expected = courseReadService.read(userId, course.getId()).nextLessonId();
-		var foreignId = userRepository.save(UserFixtures.approved("other@example.com")).getId();
+		var foreignId = userRepository.save(UserFixtures.active("other@example.com")).getId();
 		courseRepository.save(CourseFixtures.withStatus(CourseFixtures.single(foreignId), CourseStatus.LEARNING));
 		var client = testRequests.asUser(userId);
 		var before = snapshot();
@@ -90,7 +90,7 @@ class HomeCourseReadServiceIntegrationTest {
 	@DisplayName("할 일은 코스와 로드맵을 생성 시각 내림차순과 ID 내림차순 및 종류 이름 오름차순으로 섞는다")
 	void ordersMixedTodosWithoutMutation() {
 		// given
-		long userId = userRepository.save(UserFixtures.approved("me@example.com")).getId();
+		long userId = userRepository.save(UserFixtures.active("me@example.com")).getId();
 		var old = courseRepository.save(CourseFixtures.single(userId));
 		testClock.advance(Duration.ofSeconds(1));
 		var roadmap = roadmapRepository.save(RoadmapFixtures.roadmap(userId));
@@ -102,7 +102,7 @@ class HomeCourseReadServiceIntegrationTest {
 		var ready = roadmapRepository.save(RoadmapFixtures.withStatus(
 			RoadmapFixtures.roadmap(userId), RoadmapStatus.IN_PROGRESS));
 		courseRepository.save(CourseFixtures.inRoadmap(ready, 1, "첫", "설명", List.of()));
-		long foreignId = userRepository.save(UserFixtures.approved("other@example.com")).getId();
+		long foreignId = userRepository.save(UserFixtures.active("other@example.com")).getId();
 		courseRepository.save(CourseFixtures.single(foreignId));
 		roadmapRepository.save(RoadmapFixtures.roadmap(foreignId));
 		var before = snapshot();
@@ -124,7 +124,7 @@ class HomeCourseReadServiceIntegrationTest {
 	@DisplayName("실제 강의 목록 작업이 성공하지 않았으면 로드맵의 다음 코스와 홈의 할 일에서 함께 빠진다")
 	void sharesPlanningJobExclusion(String status) {
 		// given
-		long userId = userRepository.save(UserFixtures.approved("me@example.com")).getId();
+		long userId = userRepository.save(UserFixtures.active("me@example.com")).getId();
 		var roadmap = roadmapRepository.save(RoadmapFixtures.withStatus(
 			RoadmapFixtures.roadmap(userId), RoadmapStatus.IN_PROGRESS));
 		var course = courseRepository.save(CourseFixtures.inRoadmap(roadmap, 1, "첫", "설명", List.of()));
@@ -151,7 +151,7 @@ class HomeCourseReadServiceIntegrationTest {
 	@DisplayName("검토 중 코스에 다시 짜기 작업이 있어도 할 일에서 숨기지 않는다")
 	void retainsReviewingCourseDuringReplan() {
 		// given
-		long userId = userRepository.save(UserFixtures.approved("me@example.com")).getId();
+		long userId = userRepository.save(UserFixtures.active("me@example.com")).getId();
 		var course = courseRepository.save(CourseFixtures.single(userId));
 		generationJobRepository.save(GenerationJobFixtures.replanCourse(userId, course.getId(), null));
 		var client = testRequests.asUser(userId);
@@ -179,10 +179,10 @@ class HomeCourseReadServiceIntegrationTest {
 	}
 
 	@ParameterizedTest(name = "경로={0}, 상태={1}")
-	@CsvSource({"/api/home/continue-learning,APPLIED", "/api/home/continue-learning,REJECTED",
-		"/api/home/todos,APPLIED", "/api/home/todos,REJECTED"})
+	@CsvSource({"/api/home/continue-learning,BLOCKED",
+		"/api/home/todos,BLOCKED"})
 	@DisplayName("승인되지 않은 계정은 홈의 두 코스 읽기를 쓸 수 없다")
-	void rejectsUnapprovedReads(String path, UserStatus status) {
+	void rejectsInactiveReads(String path, UserStatus status) {
 		// given
 		long userId = userRepository.save(UserFixtures.withStatus(UserFixtures.user("me@example.com"), status)).getId();
 		var client = testRequests.asUser(userId);
@@ -190,7 +190,7 @@ class HomeCourseReadServiceIntegrationTest {
 		var result = client.get().uri(path).exchange();
 		// then
 		result.expectStatus().isForbidden().expectBody()
-			.jsonPath("$.code").isEqualTo("ACCOUNT_NOT_APPROVED");
+			.jsonPath("$.code").isEqualTo("ACCOUNT_NOT_ACTIVE");
 	}
 
 	private List<String> snapshot() {

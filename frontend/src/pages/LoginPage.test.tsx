@@ -65,11 +65,11 @@ test('세션이 만료되면 같은 알림 카드에 안내를 읽어 주고 포
   expect(document.title).toBe('로그인 · 머금')
 })
 
-test('정원제와 승인 신청을 소개하고 처리방침 링크나 넘겨 보는 소개는 두지 않는다', () => {
+test('정원제 안내·처리방침 링크나 넘겨 보는 소개는 두지 않는다', () => {
   render(<MemoryRouter initialEntries={['/login']}><LoginPage /></MemoryRouter>)
   expect(screen.queryByText('처음이면 가입이 함께 진행돼요.')).not.toBeInTheDocument()
-  expect(screen.getByText('정원제로 운영해요')).toBeVisible()
-  expect(screen.getByText('구글로 로그인한 뒤 신청하면, 운영자가 확인하고 승인해요.')).toBeVisible()
+  expect(screen.queryByText(/정원제/)).not.toBeInTheDocument()
+  expect(screen.queryByText(/운영자가 확인하고 승인/)).not.toBeInTheDocument()
   expect(screen.getAllByRole('link')).toHaveLength(1)
   expect(screen.queryByRole('button')).not.toBeInTheDocument()
   expect(screen.queryByRole('navigation')).not.toBeInTheDocument()

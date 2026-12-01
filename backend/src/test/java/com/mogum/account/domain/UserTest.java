@@ -2,6 +2,8 @@ package com.mogum.account.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Instant;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -10,7 +12,7 @@ class UserTest {
 	@DisplayName("채움은 잔액과 다음 시각을 함께 바꾼다")
 	void refillsCreditsAndMovesNextDate() {
 		// given
-		var user = UserFixtures.approved("me@example.com", 40, java.time.Instant.parse("2026-11-07T19:00:00Z"));
+		var user = UserFixtures.active("me@example.com", 40, java.time.Instant.parse("2026-11-07T19:00:00Z"));
 		var next = java.time.Instant.parse("2026-11-14T19:00:00Z");
 
 		// when
@@ -22,10 +24,14 @@ class UserTest {
 	}
 
 	@Test
-	@DisplayName("신청은 신원과 이름과 크레딧을 보존하고 APPLIED로 시작하며 승인 시각은 비어 있다")
-	void createsAppliedUserWithProvidedIdentityAndCredit() {
+	@DisplayName("가입은 신원과 크레딧 및 약관 동의를 보존하고 ACTIVE로 시작한다")
+	void createsActiveUserWithProvidedIdentityCreditAndTerms() {
+		// given
+		var now = Instant.parse("2026-11-30T18:59:00Z");
+		var refillAt = Instant.parse("2026-12-06T19:00:00Z");
+
 		// when
-		var user = User.apply("google", "sub-1", "me@example.com", "신청자", 123);
+		var user = User.join("google", "sub-1", "me@example.com", "가입자", 123, refillAt, now, "v1");
 
 		// then
 		assertThat(user.getId()).isNull();
@@ -34,10 +40,11 @@ class UserTest {
 		assertThat(user.getProvider()).isEqualTo("google");
 		assertThat(user.getSubject()).isEqualTo("sub-1");
 		assertThat(user.getEmail()).isEqualTo("me@example.com");
-		assertThat(user.getName()).isEqualTo("신청자");
+		assertThat(user.getName()).isEqualTo("가입자");
 		assertThat(user.getCreditBalance()).isEqualTo(123);
-		assertThat(user.getStatus()).isEqualTo(UserStatus.APPLIED);
-		assertThat(user.getApprovedAt()).isNull();
-		assertThat(user.getCreditRefillAt()).isNull();
+		assertThat(user.getStatus()).isEqualTo(UserStatus.ACTIVE);
+		assertThat(user.getTermsAgreedAt()).isEqualTo(now);
+		assertThat(user.getTermsVersion()).isEqualTo("v1");
+		assertThat(user.getCreditRefillAt()).isEqualTo(refillAt);
 	}
 }

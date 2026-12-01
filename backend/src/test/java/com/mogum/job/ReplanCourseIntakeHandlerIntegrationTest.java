@@ -205,7 +205,7 @@ class ReplanCourseIntakeHandlerIntegrationTest {
 	}
 
 	private long user(String email) {
-		var user = userRepository.save(UserFixtures.approved(email, 100,
+		var user = userRepository.save(UserFixtures.active(email, 100,
 			testClock.instant().plus(Duration.ofDays(30))));
 		creditEntryRepository.save(CreditEntry.refill(user, 100));
 		return user.getId();

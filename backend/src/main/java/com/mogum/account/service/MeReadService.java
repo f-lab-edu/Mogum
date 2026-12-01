@@ -20,14 +20,14 @@ public class MeReadService {
 
 	@Transactional(readOnly = true)
 	public MeResponse read(AccountPrincipal principal) {
-		if (principal instanceof AccountPrincipal.NotApplied identity) {
-			return new MeResponse("NOT_APPLIED", identity.email(), identity.name(), null);
+		if (principal instanceof AccountPrincipal.NotJoined identity) {
+			return new MeResponse("NOT_JOINED", identity.email(), identity.name(), null);
 		}
 
 		var member = (AccountPrincipal.Member)principal;
 		var user = userRepository.findById(member.userId())
 			.orElseThrow(() -> new ApiException(ErrorCode.UNAUTHORIZED));
-		var credit = user.getStatus() == UserStatus.APPROVED
+		var credit = user.getStatus() == UserStatus.ACTIVE
 			? new MeResponse.Credit(user.getCreditBalance(),
 				SeoulClock.calendarDate(user.getCreditRefillAt()).toString())
 			: null;

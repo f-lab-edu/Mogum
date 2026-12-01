@@ -30,7 +30,7 @@ erDiagram
 
 | 단위 | 코드 | 테이블 | 속하는 곳 | 상태 |
 |---|---|---|---|---|
-| 사용자 | `User` | `users` | — | 신청 · 승인 · 거절됨(ADR-056 · ADR-058) |
+| 사용자 | `User` | `users` | — | 가입 · 차단됨(ADR-193 · ADR-194) |
 | 크레딧 | — | `users` 의 칸(ADR-153) | 사용자 | — |
 | 크레딧 기록 | `CreditEntry` | `credit_entries` | 사용자 | — |
 | 로드맵 | `Roadmap` | `roadmaps` | 사용자 | 검토 중 · 진행 중 · 다 마침(ADR-136 · ADR-176) |
@@ -172,7 +172,7 @@ erDiagram
 
 **지우기 · 탈퇴 때 사라지는 것과 남는 것**(ADR-140).
 
-| | 코스를 지울 때(ADR-026 · ADR-100) | 로드맵을 지울 때(ADR-027) | 탈퇴할 때(ADR-059) |
+| | 코스를 지울 때(ADR-026 · ADR-100) | 로드맵을 지울 때(ADR-027) | 탈퇴할 때(ADR-059) · 운영자가 계정을 지울 때(ADR-199) |
 |---|---|---|---|
 | 코스 · 강의 · 강의 자료 · 숙련도 반영 내역 | 그 코스의 것을 지운다 | 모든 코스(짜기 전 코스까지)의 것을 지운다 | 모두 지운다 |
 | 입력(ADR-137) | 단일 코스면 코스와 함께 지운다 | 로드맵과 함께 지운다 | 모두 지운다 |
@@ -208,7 +208,7 @@ PostgreSQL 기준이다(ADR-152). 한 장으로 보는 그림은 [ERD](./ERD.md)
 
 - LLM 이 만든 글(강의 제목 · 설명 · 개념 · 로드맵 설명 · 강의 자료 · 카드)에는 상한을 두지 않는다 — 출력 제한(ADR-119)이 묶는다. 코스 · 로드맵 제목은 LLM 이 만들 때도 100자를 넘으면 형식 검사 불합격이다. 구글이 준 `email` · `name` 에도 두지 않는다.
 - **값 목록** — `text` + `CHECK (칸 IN (…))`. 칸마다 값과 뜻은 [§8.7](#87-값-목록).
-- **제약 이름** — 기존 마이그레이션처럼 `{테이블}_{칸}_{key|check|not_blank|idx}`.
+- **제약 이름** — 기존 마이그레이션처럼 `{테이블}_{칸}_{key|check|not_blank|idx}`. 여러 칸에 걸린 제약은 칸 이름을 순서대로 잇는다(예: `users_terms_agreed_at_terms_version_check` — V13).
 - **지울 때**(ADR-156) — 연결(FK)은 기본 동작(`NO ACTION`)으로 두고 자식부터 지운다. **지워도 남기는 쪽이 지워지는 쪽을 가리키는 연결만** `ON DELETE SET NULL` 이다 — `cards.lesson_id` · `credit_entries.job_id` · `llm_calls.job_id` · `llm_calls.user_id`.
 - **입력 칸 묶음** — `roadmaps` · `courses` · `generation_jobs` 가 같은 칸을 쓴다(ADR-137).
 
@@ -223,21 +223,25 @@ PostgreSQL 기준이다(ADR-152). 한 장으로 보는 그림은 [ERD](./ERD.md)
 
 ### 8.2 계정 · 크레딧
 
-**`users`** — 신청한 사람부터 있다. 신청 전에는 행을 만들지 않고, 구글 신원을 로그인 세션에만 잠시 둔다(ADR-154).
+**`users`** — 가입한 사람부터 있다. 가입 전에는 행을 만들지 않고, 구글 신원을 로그인 세션에만 잠시 둔다(ADR-154 · ADR-193).
+
+> 2026-11-30 정원제를 풀며 바꾼 설계다(ADR-192 ~ ADR-195). `V13__open_signup_account.sql` 로 바꿨다(가입 열기 TASK step 0). 아래 「정원제 때」 문단은 그때의 기록이다.
 
 | 칸 | 타입 | 빈 값 | 뜻 |
 |---|---|---|---|
 | `provider` · `subject` | text | 아니오 | 로그인 수단과 그 안의 계정 ID — `UNIQUE (provider, subject)`. 기존 칸 그대로 |
 | `email` · `name` | text | 아니오 | 구글 이메일 · 이름(ADR-062) — `name` 은 새로 더한다. 구글이 이름을 주지 않으면 이메일의 `@` 앞부분을 쓴다(`test123@gmail.com` → `test123` · 사용자 확인 2026-11-08) |
 | `status` | text | 아니오 | 계정 상태 — 값은 §8.7 |
-| `approved_at` | timestamptz | `APPROVED` 일 때만 있다 | 승인한 때 — 다음에 채우는 때는 `credit_refill_at` 이 담는다(ADR-175) |
-| `credit_balance` | integer | 아니오 | 지금 쓸 수 있는 크레딧 — 신청할 때 한 주 몫으로 채운다(ADR-173 · ADR-189). `CHECK (credit_balance >= 0)` |
-| `credit_refill_at` | timestamptz | `APPROVED` 일 때만 있다 | 다음에 채우는 때 — 승인 SQL 이 「승인한 날(하루의 경계 — ADR-017) + 7일 새벽 4시」로 넣고, 채울 때마다 7일 뒤로 옮긴다(ADR-110 · ADR-175 · ADR-189). `CHECK ((status = 'APPROVED') = (credit_refill_at IS NOT NULL))` |
+| `terms_agreed_at` | timestamptz | 예 — 약관 전 계정만 | 이용약관에 동의한 때 — 가입할 때 서버가 넣는다(ADR-195). 정원제 때 만든 계정(약관 전 계정)은 빈다. `CHECK ((terms_agreed_at IS NULL) = (terms_version IS NULL))` |
+| `terms_version` | text | 예 — 약관 전 계정만 | 동의한 이용약관의 버전 — 서버 설정 한 곳의 지금 버전을 적는다. 이름 규칙은 공개 준비 TASK 에서 정한다(ADR-195) |
+| `credit_balance` | integer | 아니오 | 지금 쓸 수 있는 크레딧 — 가입할 때 한 주 몫으로 채운다(ADR-173 · ADR-189 · ADR-193). `CHECK (credit_balance >= 0)` |
+| `credit_refill_at` | timestamptz | 아니오 | 다음에 채우는 때 — 가입할 때 서버가 「가입한 날(하루의 경계 — ADR-017) + 7일 새벽 4시」로 넣고, 채울 때마다 7일 뒤로 옮긴다(ADR-110 · ADR-175 · ADR-189 · ADR-193). 정원제 때는 승인 SQL 이 넣어 `CHECK ((status = 'APPROVED') = (credit_refill_at IS NOT NULL))` 였다 |
 
-- 지우는 칸 — `role` · `terms_agreed_at` · `terms_version`(ADR-147). 옛 `ACTIVE` 는 `APPROVED` 로 옮기고, 한 달 몫을 채움 기록과 함께 채우고 `credit_refill_at` 을 넣는다(운영자뿐이다). 옛 `PENDING` · `WAITLISTED` 가 있으면 `APPLIED` 로 옮기고 한 달 몫을 채움 기록과 함께 채운다. 옮기는 행의 `name` 은 이메일의 `@` 앞부분이고, 한 달 몫은 그때의 임시 값(100)을 마이그레이션에 숫자로 쓴다(사용자 확인 2026-11-08).
-- `created_at` 이 신청한 때다. 거절을 풀면 `APPLIED` 로 돌린다(ADR-058).
-- **첫 크레딧은 신청할 때 넣는다**(ADR-173) — 행을 만들 때 한 주 몫을 채우고 채움 기록을 남긴다. 승인 전에는 만들기를 받지 않아 쓰지 못한다. 운영자의 승인 SQL 은 `status` · `approved_at` · `credit_refill_at` 을 바꾼다 — 다음에 채우는 때를 빠뜨리면 `CHECK` 가 막는다(ADR-175).
-- **그 뒤 채우기는 서버가 매일 새벽 4시에 한다**(ADR-110 · ADR-173 · [04 §8](./04-jobs-and-cost.md#8-서버가-정해진-때-하는-일)) — `credit_refill_at` 이 지난 승인된 사람을 한 주 몫으로 다시 맞추고 `credit_refill_at` 을 7일 뒤로 옮긴다(ADR-189). 채움 기록이 곧 주기의 경계다.
+- **가입 열기 TASK 의 마이그레이션** — `V13__open_signup_account.sql`(ADR-193 · ADR-195 — Claude 결정, 사용자 확인 2026-11-30) — `APPLIED` · `APPROVED` 는 `ACTIVE` 로, `REJECTED` 는 `BLOCKED` 로 옮긴다. `approved_at` 을 지운다. `credit_refill_at` 이 빈 행(옛 `APPLIED` · `REJECTED`)은 옮기는 날 기준으로 채우고 `NOT NULL` 로 바꾼다. 옛 행의 `terms_agreed_at` · `terms_version` 은 비워 둔다 — 동의한 적이 없다(ADR-195 · 사용자 결정 2026-11-30). 다시 동의받는 흐름은 약관을 바꿀 때 만든다.
+- 정원제 때(계정 TASK) 지운 칸 — `role` · `terms_agreed_at` · `terms_version`(ADR-147). 약관 두 칸은 ADR-195 로 다시 더한다. 옛 `ACTIVE` 는 `APPROVED` 로 옮기고, 한 달 몫을 채움 기록과 함께 채우고 `credit_refill_at` 을 넣는다(운영자뿐이다). 옛 `PENDING` · `WAITLISTED` 가 있으면 `APPLIED` 로 옮기고 한 달 몫을 채움 기록과 함께 채운다. 옮기는 행의 `name` 은 이메일의 `@` 앞부분이고, 한 달 몫은 그때의 임시 값(100)을 마이그레이션에 숫자로 쓴다(사용자 확인 2026-11-08).
+- `created_at` 이 가입한 때다. 차단을 풀면 `ACTIVE` 로 돌린다(ADR-194).
+- **첫 크레딧은 가입할 때 넣는다**(ADR-173 · ADR-193) — 행을 만들 때 한 주 몫을 채우고 채움 기록을 남기고, 다음에 채우는 때를 넣는다. 바로 쓴다. 정원제 때는 신청할 때 채우고 승인 SQL 이 `status` · `approved_at` · `credit_refill_at` 을 바꿨다(ADR-175).
+- **그 뒤 채우기는 서버가 매일 새벽 4시에 한다**(ADR-110 · ADR-173 · [04 §8](./04-jobs-and-cost.md#8-서버가-정해진-때-하는-일)) — `credit_refill_at` 이 지난 가입한(`ACTIVE`) 사람을 한 주 몫으로 다시 맞추고 `credit_refill_at` 을 7일 뒤로 옮긴다(ADR-189). 채움 기록이 곧 주기의 경계다.
 - **크레딧은 계정 패키지(`account`)가 다룬다** — 채움 · 씀 · 복구 모두 `users` 행을 잠그고 바꾼다. 다른 패키지는 계정 서비스를 부른다.
 
 **`credit_entries`** — 크레딧이 움직인 한 번(ADR-131).
@@ -252,7 +256,8 @@ PostgreSQL 기준이다(ADR-152). 한 장으로 보는 그림은 [ERD](./ERD.md)
 - **`users.credit_balance` 는 그 사용자 `amount` 의 합과 늘 같다 — 어긋나면 기록이 맞다**(ADR-153). 둘은 같은 트랜잭션에서 바꾼다.
 - **성공은 기록하지 않는다** — 쓴 채로 두면 쓴 것이다. 확정됐는지는 작업의 상태로, 성공한 때는 작업의 `finished_at` 으로 안다(ADR-166).
 - **복구는 성공하지 않은 작업이고, 그 작업의 마지막 기록이 그 사람의 마지막 채움 기록 뒤의 씀일 때만 한다**(ADR-166 · ADR-175) — 성공한 작업의 결과를 지울 때 돌려주지 않고, 한 작업을 두 번 복구하지 않으며(실패한 뒤 버리기), 지난 주기에 쓴 몫은 채움이 이미 한 주 몫으로 메웠으므로 돌려주지 않는다.
-- 색인 — `(user_id, created_at)`.
+- 색인 — `(user_id, created_at)` · `credit_entries_created_at_idx`: `(created_at) INCLUDE (amount) WHERE type IN ('CONSUME', 'RESTORE')`(V14).
+- **서비스 전체 상한(ADR-196)도 이 기록에서 센다** — 이번 달(한국 시간 1일 새벽 4시부터)의 씀 − 복구 합. 같은 순간의 요청은 잠그지 않는다 — 동시에 받은 만큼 넘을 수 있다(ADR-196). 가입 열기 TASK step 2의 V14 부분 색인은 채움을 제외한 월 범위와 합산할 금액을 담는다. PostgreSQL 17 · 24만 행의 실행 계획에서 기존 전체 순회 대신 `Index Only Scan`을 확인했다(새 행의 heap 읽기 여부는 visibility map에 따른다).
 
 ### 8.3 배우는 것
 
@@ -396,30 +401,32 @@ PostgreSQL 기준이다(ADR-152). 한 장으로 보는 그림은 [ERD](./ERD.md)
 
 - **코스** — 그 코스 · 강의를 대상으로 한 `generation_jobs` → `cards` 의 상태를 `COURSE_DELETED` 로(지우지 않는다 — `lesson_id` 는 강의를 지울 때 저절로 빈다) → `materials` → `lessons` → `courses`. 성공하지 않은 작업에 쓴 크레딧은 작업을 지우기 전에 복구한다(§8.2 의 조건).
 - **로드맵** — 로드맵과 그 코스들의 `generation_jobs` → 코스마다 위 순서 → `roadmaps`.
-- 지우기 TASK 에서 정한 것(`12-delete-withdraw` 설계 — README 2026-11-26) — ① 대상의 작업을 찾는 색인(`course_id` · `roadmap_id` · `lesson_id`)은 더하지 않는다 — 정원 10명이라 행이 적다. ② 대상과 그 작업은 한 트랜잭션에서 함께 지운다 — 지운 뒤 작업 읽기는 `NOT_FOUND` 다. ③ **지우기 · 탈퇴는 워커의 결과 저장 · 실패 기록과 같은 순서로 잠근다 — 작업 행 먼저, 사용자 행 나중.** 워커는 작업 행(소유권 확인 UPDATE) → 사용자 행(`LessonCardWriter` · `CreditLedger.restoreIfOwed` 의 `FOR UPDATE`) 순서로 잡는다. 사용자 행을 먼저 잡으면 둘이 서로를 기다린다. 작업 받기와 지우기가 같은 순간에 오는 경합은 넘어간다(ADR-102) — 다시 시도 · 버리기도 받기 쪽이라 사용자 행 → 작업 행 순서로 잡으므로, 같은 대상의 지우기 · 탈퇴와 같은 순간에 오면 PostgreSQL 이 교착을 끊어 한쪽이 `500` 이다. 잠근 뒤 사용자 행을 잡기 전에 새로 받은 작업은 잠근 목록에 없어 코스를 지울 때 FK 오류(`500`)가 날 수 있다. 둘 다 되돌려질 뿐 데이터는 상하지 않는다. 탈퇴는 크레딧 · 기록을 함께 지우므로 복구하지 않는다.
+- 지우기 TASK 에서 정한 것(`12-delete-withdraw` 설계 — README 2026-11-26) — ① 대상의 작업을 찾는 색인(`course_id` · `roadmap_id` · `lesson_id`)은 더하지 않는다 — 정원 10명이라 행이 적다(정원을 풀어 부하 테스트에서 다시 본다 — ADR-200 · [07 §4](./07-testing.md#4-부하-테스트)). ② 대상과 그 작업은 한 트랜잭션에서 함께 지운다 — 지운 뒤 작업 읽기는 `NOT_FOUND` 다. ③ **지우기 · 탈퇴는 워커의 결과 저장 · 실패 기록과 같은 순서로 잠근다 — 작업 행 먼저, 사용자 행 나중.** 워커는 작업 행(소유권 확인 UPDATE) → 사용자 행(`LessonCardWriter` · `CreditLedger.restoreIfOwed` 의 `FOR UPDATE`) 순서로 잡는다. 사용자 행을 먼저 잡으면 둘이 서로를 기다린다. 작업 받기와 지우기가 같은 순간에 오는 경합은 넘어간다(ADR-102) — 다시 시도 · 버리기도 받기 쪽이라 사용자 행 → 작업 행 순서로 잡으므로, 같은 대상의 지우기 · 탈퇴와 같은 순간에 오면 PostgreSQL 이 교착을 끊어 한쪽이 `500` 이다. 잠근 뒤 사용자 행을 잡기 전에 새로 받은 작업은 잠근 목록에 없어 코스를 지울 때 FK 오류(`500`)가 날 수 있다. 둘 다 되돌려질 뿐 데이터는 상하지 않는다. 탈퇴는 크레딧 · 기록을 함께 지우므로 복구하지 않는다.
 - `12-delete-withdraw` step 0 구현 — `course.repository.JpaCourseDeletionRepository.lockCourseJobs(long courseId)`가 코스와 그 강의의 모든 작업 행을 ID 순서로 `FOR UPDATE OF j`로 잡는다. 단일 코스는 `CourseDeletionService.deleteContent(long userId, long courseId)`가 작업 잠금 → 사용자 잠금 → 복구 → 작업 삭제를 하고(작업 삭제 전 복구 내용을 `flush()`), 로드맵은 step 1 의 `RoadmapDeletionService`가 `lockRoadmapJobs(long roadmapId)`로 같은 일을 로드맵 단위로 먼저 한다. 코스 하나의 내용(카드 상태 → 강의 자료 → 강의 → 코스) 지우기는 둘 다 `deleteContentAfterJobs(long userId, long courseId)` 한 곳을 쓴다. 같은 코스를 같은 순간에 두 번 지우면 둘 다 `204` 이고 뒤쪽은 0행을 지운다.
 - `12-delete-withdraw` step 2 구현 — `account.service.WithdrawService`가 `JpaAccountWithdrawalRepository.lockJobs(long userId)`로 모든 작업 행을 ID 순서로 잠근 뒤 `UserRepository.findByIdForUpdate`로 사용자 행을 잠근다. 같은 트랜잭션의 `deleteOwnedData(long userId)`가 네이티브 SQL로 아래 탈퇴 순서를 실행하며, 로그인 세션은 `spring_session.principal_name`이 사용자 ID의 문자열인 모든 행을 지운다(속성은 기존 `ON DELETE CASCADE`). 커밋 뒤 `WithdrawController`가 현재 세션을 `invalidate()`해 요청 끝에 다시 저장되지 않게 한다.
 - **탈퇴** — `generation_jobs` → `reviews` → `card_concepts` → `cards` → `materials` → `lessons` → `courses` → `roadmaps` → `concepts` → `credit_entries` → 로그인 세션 → `users`.
 - **사용자가 카드를 지울 때**(ADR-155) — `reviews` → `card_concepts` → `cards`.
-- **운영자가 신청 중 · 거절됨인 계정을 지울 때**(ADR-059) — `credit_entries` → 로그인 세션 → `users`. 신청할 때 채움 기록이 생긴다(ADR-173).
+- **운영자가 계정을 지울 때**(ADR-059 · ADR-199) — 차단된 사람이 요청하면 지운다. 차단된 사람도 기록이 있어(ADR-194) 탈퇴와 같은 순서로 지운다. 정원제 때는 신청 중 · 거절됨인 계정을 `credit_entries` → 로그인 세션 → `users` 로 지웠다.
+  실행 파일: [`deploy/sql/delete-account.sql`](../deploy/sql/delete-account.sql).
 
 ### 8.7 값 목록
 
 값이 정해진 칸은 모두 `text` + `CHECK (칸 IN (…))` 다(§8.1). API 도 이 코드 이름을 그대로 쓴다([05](./05-api.md)). 이름은 [GLOSSARY](./GLOSSARY.md) 를 따른다.
 
-**`users.status`** — 계정 상태(ADR-056 · ADR-058)
+**`users.status`** — 계정 상태(ADR-193 · ADR-194)
 
 | 값 | 이름 | 뜻 |
 |---|---|---|
-| `APPLIED` | 신청 | 신청하고 승인을 기다린다 — 거절을 풀어도 여기로 돌아온다 |
-| `APPROVED` | 승인 | 운영자가 승인했다 — 머금을 쓴다 |
-| `REJECTED` | 거절됨 | 운영자가 거절했다 — 스스로 다시 신청하지 못한다 |
+| `ACTIVE` | 가입 | 가입했다 — 머금을 쓴다. 차단을 풀어도 여기로 돌아온다 |
+| `BLOCKED` | 차단됨 | 운영자가 차단했다 — 「나」 · 로그아웃 말고는 쓰지 못하고 스스로 풀지 못한다. 기록은 남는다 |
+
+정원제 때의 값은 `APPLIED`(신청) · `APPROVED`(승인) · `REJECTED`(거절됨)였다 — `V13__open_signup_account.sql` 이 옮겼다(§8.2).
 
 **`credit_entries.type`** — 크레딧이 움직인 까닭(ADR-166)
 
 | 값 | 이름 | 언제 |
 |---|---|---|
-| `REFILL` | 채움 | 신청할 때 · 다음에 채우는 때(`credit_refill_at`)가 지났을 때 — 한 주 몫으로 다시 맞춘다. 금액이 0 이어도 남긴다 — 주기의 경계다 |
+| `REFILL` | 채움 | 가입할 때 · 다음에 채우는 때(`credit_refill_at`)가 지났을 때 — 한 주 몫으로 다시 맞춘다. 금액이 0 이어도 남긴다 — 주기의 경계다 |
 | `CONSUME` | 씀 | 만들기를 받을 때 · 다시 시도할 때(−) |
 | `RESTORE` | 복구 | 성공하지 않은 작업이 실패 · 버리기 · 지우기로 끝날 때(+) — 조건은 §8.2 |
 

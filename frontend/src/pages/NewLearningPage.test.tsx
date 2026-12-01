@@ -12,7 +12,7 @@ function open() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
   clients.push(client)
   const router = createMemoryRouter([{
-    element: <Outlet context={{ status: 'APPROVED' }} />,
+    element: <Outlet context={{ status: 'ACTIVE' }} />,
     children: [
       { path: '/', element: <h1>홈 자리</h1> },
       { path: '/new', element: <AppLayout title="새로 배우기"><NewLearningPage /></AppLayout> },

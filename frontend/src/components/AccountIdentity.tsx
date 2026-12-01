@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import type { Me } from '../api/useMe'
 
-export default function AccountIdentity({ name, email, title = '신청 계정' }: Pick<Me, 'name' | 'email'> & { title?: string }) {
+export default function AccountIdentity({ name, email, title = '가입 계정' }: Pick<Me, 'name' | 'email'> & { title?: string }) {
   const headingId = useId()
   return (
     <section aria-labelledby={headingId} className="rounded-control border border-border bg-surface-soft p-4 text-left">

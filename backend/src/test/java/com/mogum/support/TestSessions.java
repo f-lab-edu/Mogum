@@ -12,7 +12,7 @@ import com.mogum.auth.AccountPrincipal;
 
 import jakarta.servlet.http.Cookie;
 
-/** 실제 앱 저장소에 회원 ID 또는 신청 전 신원을 저장한다. Spring Session 기본 쿠키는 Base64 인코딩된다. */
+/** 실제 앱 저장소에 회원 ID 또는 가입 전 신원을 저장한다. Spring Session 기본 쿠키는 Base64 인코딩된다. */
 public final class TestSessions {
 	private final SessionRepository<Session> sessionRepository;
 
@@ -28,9 +28,9 @@ public final class TestSessions {
 		return save(session);
 	}
 
-	public Cookie createNotApplied(AccountPrincipal.NotApplied identity) {
+	public Cookie createNotJoined(AccountPrincipal.NotJoined identity) {
 		var session = sessionRepository.createSession();
-		session.setAttribute(AccountPrincipal.NOT_APPLIED_SESSION_ATTRIBUTE, identity);
+		session.setAttribute(AccountPrincipal.NOT_JOINED_SESSION_ATTRIBUTE, identity);
 		return save(session);
 	}
 

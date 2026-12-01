@@ -292,7 +292,7 @@ class TodayReviewServiceIntegrationTest {
 
 	private Course course() {
 		var user = userRepository
-			.save(UserFixtures.withStatus(UserFixtures.user("me@example.com"), UserStatus.APPROVED));
+			.save(UserFixtures.withStatus(UserFixtures.user("me@example.com"), UserStatus.ACTIVE));
 		return courseRepository.save(CourseFixtures.single(user.getId()));
 	}
 

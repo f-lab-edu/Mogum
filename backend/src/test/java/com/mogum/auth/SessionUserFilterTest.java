@@ -138,12 +138,12 @@ class SessionUserFilterTest {
 	}
 
 	@Test
-	@DisplayName("구글 신원 세션은 DB 조회와 회원 MDC 없이 신청 전 인증을 만든다")
-	void authenticatesNotAppliedWithoutDatabaseAccess() throws Exception {
+	@DisplayName("구글 신원 세션은 DB 조회와 회원 MDC 없이 가입 전 인증을 만든다")
+	void authenticatesNotJoinedWithoutDatabaseAccess() throws Exception {
 		// given
-		var identity = new AccountPrincipal.NotApplied("google", "sub", "new@example.com", "구글 이름");
+		var identity = new AccountPrincipal.NotJoined("google", "sub", "new@example.com", "구글 이름");
 		var request = new MockHttpServletRequest("GET", "/api/me");
-		request.getSession().setAttribute(AccountPrincipal.NOT_APPLIED_SESSION_ATTRIBUTE, identity);
+		request.getSession().setAttribute(AccountPrincipal.NOT_JOINED_SESSION_ATTRIBUTE, identity);
 		var chainCalled = new AtomicBoolean();
 
 		// when
@@ -160,7 +160,7 @@ class SessionUserFilterTest {
 		assertThat(chainCalled).isTrue();
 		then(userRepository).shouldHaveNoInteractions();
 		assertThat(Collections.list(request.getSession().getAttributeNames()))
-			.containsExactly(AccountPrincipal.NOT_APPLIED_SESSION_ATTRIBUTE);
+			.containsExactly(AccountPrincipal.NOT_JOINED_SESSION_ATTRIBUTE);
 	}
 
 	@ParameterizedTest(name = "주인 색인 [{0}] 구글 신원 [{1}]")
@@ -174,7 +174,7 @@ class SessionUserFilterTest {
 			session.setAttribute(FindByIndexNameSessionRepository.PRINCIPAL_NAME_INDEX_NAME, userId);
 		}
 		if (identity != null) {
-			session.setAttribute(AccountPrincipal.NOT_APPLIED_SESSION_ATTRIBUTE, identity);
+			session.setAttribute(AccountPrincipal.NOT_JOINED_SESSION_ATTRIBUTE, identity);
 		}
 
 		var response = new MockHttpServletResponse();
@@ -196,16 +196,16 @@ class SessionUserFilterTest {
 			Arguments.of(null, null), Arguments.of(17L, null), Arguments.of("0", null),
 			Arguments.of("-1", null), Arguments.of("99999999999999999999", null),
 			Arguments.of(null, "invalid"),
-			Arguments.of("17", new AccountPrincipal.NotApplied("google", "sub", "me@example.com", "이름")),
-			Arguments.of("broken", new AccountPrincipal.NotApplied("google", "sub", "me@example.com", "이름")),
-			Arguments.of(null, new AccountPrincipal.NotApplied(null, "sub", "me@example.com", "이름")),
-			Arguments.of(null, new AccountPrincipal.NotApplied("other", "sub", "me@example.com", "이름")),
-			Arguments.of(null, new AccountPrincipal.NotApplied("google", null, "me@example.com", "이름")),
-			Arguments.of(null, new AccountPrincipal.NotApplied("google", " ", "me@example.com", "이름")),
-			Arguments.of(null, new AccountPrincipal.NotApplied("google", "sub", null, "이름")),
-			Arguments.of(null, new AccountPrincipal.NotApplied("google", "sub", " ", "이름")),
-			Arguments.of(null, new AccountPrincipal.NotApplied("google", "sub", "me@example.com", null)),
-			Arguments.of(null, new AccountPrincipal.NotApplied("google", "sub", "me@example.com", " ")));
+			Arguments.of("17", new AccountPrincipal.NotJoined("google", "sub", "me@example.com", "이름")),
+			Arguments.of("broken", new AccountPrincipal.NotJoined("google", "sub", "me@example.com", "이름")),
+			Arguments.of(null, new AccountPrincipal.NotJoined(null, "sub", "me@example.com", "이름")),
+			Arguments.of(null, new AccountPrincipal.NotJoined("other", "sub", "me@example.com", "이름")),
+			Arguments.of(null, new AccountPrincipal.NotJoined("google", null, "me@example.com", "이름")),
+			Arguments.of(null, new AccountPrincipal.NotJoined("google", " ", "me@example.com", "이름")),
+			Arguments.of(null, new AccountPrincipal.NotJoined("google", "sub", null, "이름")),
+			Arguments.of(null, new AccountPrincipal.NotJoined("google", "sub", " ", "이름")),
+			Arguments.of(null, new AccountPrincipal.NotJoined("google", "sub", "me@example.com", null)),
+			Arguments.of(null, new AccountPrincipal.NotJoined("google", "sub", "me@example.com", " ")));
 	}
 
 	private static SessionUserFilter filter(UserRepository users) {

@@ -24,6 +24,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.http.MediaType;
 import org.springframework.session.Session;
 import org.springframework.test.json.JsonAssert;
 import org.springframework.test.json.JsonCompareMode;
@@ -101,7 +102,7 @@ class OAuthLoginHandlerIntegrationTest extends OAuthScenario {
 		String sessionCookie = cookiePair(sessionHeader);
 		var row = jdbcTemplate.queryForMap("SELECT id, status FROM users WHERE provider = 'google' AND subject = ?",
 			sub);
-		assertThat(row.get("status")).isEqualTo("APPLIED");
+		assertThat(row.get("status")).isEqualTo("ACTIVE");
 		assertIdOnly(sessionCookie, row.get("id").toString());
 		assertThat(count("users")).isEqualTo(usersBefore + 1);
 		assertThat(count("spring_session")).isEqualTo(sessionsBefore + 1);
@@ -170,7 +171,7 @@ class OAuthLoginHandlerIntegrationTest extends OAuthScenario {
 		userRepository.save(UserFixtures.user("google", sub, email));
 		var first = callback(start(null), "ok", null);
 		var oldCookie = cookiePair(cookieHeader(first, "SESSION"));
-		jdbcTemplate.update("UPDATE users SET status = 'REJECTED', updated_at = now()");
+		jdbcTemplate.update("UPDATE users SET status = 'BLOCKED', updated_at = now()");
 		email = "changed@example.com";
 		name = "changed Google name";
 		var second = callback(start(oldCookie), "ok", oldCookie);
@@ -185,7 +186,7 @@ class OAuthLoginHandlerIntegrationTest extends OAuthScenario {
 		if (which.equals("new")) {
 			var body = new ObjectMapper().readTree(response.getResponseBody()).get("data");
 			assertThat(body.get("email").asString()).isEqualTo("admin@example.com");
-			assertThat(body.get("status").asString()).isEqualTo("REJECTED");
+			assertThat(body.get("status").asString()).isEqualTo("BLOCKED");
 		}
 	}
 
@@ -218,8 +219,8 @@ class OAuthLoginHandlerIntegrationTest extends OAuthScenario {
 	}
 
 	@Test
-	@DisplayName("신청 전 로그인은 회원 없이 구글 신원만 저장하고 개인정보 없는 INFO 줄을 남긴다")
-	void createsNotAppliedSessionAndLogsSafeResult(CapturedOutput output) throws Exception {
+	@DisplayName("가입 전 로그인은 회원 없이 구글 신원만 저장하고 개인정보 없는 INFO 줄을 남긴다")
+	void createsNotJoinedSessionAndLogsSafeResult(CapturedOutput output) throws Exception {
 		// given
 		sub = "LEAKCHECK-sub-marker";
 		email = "LEAKCHECK-email-marker@example.com";
@@ -238,14 +239,14 @@ class OAuthLoginHandlerIntegrationTest extends OAuthScenario {
 		assertThat(sessionHeader).doesNotContain("Domain=");
 
 		var cookie = cookiePair(sessionHeader);
-		assertNotAppliedOnly(cookie);
+		assertNotJoinedOnly(cookie);
 		assertThat(count("users")).isEqualTo(usersBefore);
 		assertThat(count("credit_entries")).isZero();
 		assertThat(count("spring_session")).isEqualTo(sessionsBefore + 1);
 		assertThat(TOKEN_CALLS.get()).isEqualTo(1);
 
 		var line = loginLine(response, output);
-		assertThat(line).contains(" INFO ").endsWith("login result=not_applied").doesNotContain("userId=");
+		assertThat(line).contains(" INFO ").endsWith("login result=not_joined").doesNotContain("userId=");
 		assertPrivate(output, email, name, sub, "fake-access-token", "fake-id-token", cookie,
 			start.state(), start.cookie(), verifier(start));
 
@@ -254,11 +255,11 @@ class OAuthLoginHandlerIntegrationTest extends OAuthScenario {
 		JsonAssert.comparator(JsonCompareMode.STRICT)
 			.assertIsMatch(
 				"""
-					{"data":{"status":"NOT_APPLIED",\
+					{"data":{"status":"NOT_JOINED",\
 					"email":"LEAKCHECK-email-marker@example.com","name":"LEAKCHECK-name-marker"}}
 					""",
 				me.getResponseBody());
-		assertNotAppliedOnly(cookie);
+		assertNotJoinedOnly(cookie);
 		assertPrivate(output, email, name, sub);
 	}
 
@@ -280,15 +281,15 @@ class OAuthLoginHandlerIntegrationTest extends OAuthScenario {
 		assertThat(me.getStatus().value()).isEqualTo(200);
 		JsonAssert.comparator(JsonCompareMode.STRICT)
 			.assertIsMatch("""
-				{"data":{"status":"NOT_APPLIED","email":"test123@gmail.com","name":"test123"}}
+				{"data":{"status":"NOT_JOINED","email":"test123@gmail.com","name":"test123"}}
 				""", me.getResponseBody());
 		assertThat(count("users")).isEqualTo(usersBefore);
 	}
 
 	@ParameterizedTest(name = "기존 세션 {0}")
-	@ValueSource(strings = {"not-applied", "member"})
-	@DisplayName("신청 전 로그인도 기존 세션을 회전하고 속성과 주인 색인을 지우며 MDC를 남기지 않는다")
-	void rotatesAndClearsSessionForNotAppliedAccount(String previous, CapturedOutput output) throws Exception {
+	@ValueSource(strings = {"not-joined", "member"})
+	@DisplayName("가입 전 로그인도 기존 세션을 회전하고 속성과 주인 색인을 지우며 MDC를 남기지 않는다")
+	void rotatesAndClearsSessionForNotJoinedAccount(String previous, CapturedOutput output) throws Exception {
 		// given
 		if (previous.equals("member")) {
 			userRepository.save(UserFixtures.user("google", sub, email));
@@ -316,24 +317,24 @@ class OAuthLoginHandlerIntegrationTest extends OAuthScenario {
 		var newCookie = cookiePair(cookieHeader(response, "SESSION"));
 		assertThat(newCookie).isNotEqualTo(oldCookie);
 		assertThat(jdbcIndexedSessionRepository.findById(oldId)).isNull();
-		assertNotAppliedOnly(newCookie);
+		assertNotJoinedOnly(newCookie);
 		assertThat(count("users")).isEqualTo(usersBefore + (previous.equals("member") ? 1 : 0));
 		assertThat(count("spring_session")).isEqualTo(sessionsBefore + 1);
 		assertThat(get("/api/me", oldCookie).getStatus().value()).isEqualTo(401);
 		assertThat(get("/api/me", newCookie).getStatus().value()).isEqualTo(200);
 
-		assertThat(loginLine(response, output)).endsWith("login result=not_applied").doesNotContain("userId=");
+		assertThat(loginLine(response, output)).endsWith("login result=not_joined").doesNotContain("userId=");
 		assertPrivate(output, sub, email, name);
 	}
 
 	@Test
-	@DisplayName("탈퇴한 구글 계정은 실제 재로그인과 신청 뒤 새 회원과 새 채움 기록으로 시작한다")
-	void reappliesAsNewAccountAfterWithdrawal(CapturedOutput output) throws Exception {
+	@DisplayName("탈퇴한 구글 계정은 실제 재로그인과 가입 뒤 새 회원과 새 채움 기록으로 시작한다")
+	void rejoinsAsNewAccountAfterWithdrawal(CapturedOutput output) throws Exception {
 		// given
 		email = "LEAKCHECK-returning@example.com";
 		sub = email;
 		name = "LEAKCHECK-returning-name";
-		var old = userRepository.save(UserFixtures.approved(email, 17, testClock.instant().plus(Duration.ofDays(7))));
+		var old = userRepository.save(UserFixtures.active(email, 17, testClock.instant().plus(Duration.ofDays(7))));
 		jdbcTemplate.update("INSERT INTO credit_entries (user_id, type, amount, created_at, updated_at) "
 			+ "VALUES (?, 'REFILL', 17, now(), now())", old.getId());
 		long oldEntryId = jdbcTemplate.queryForObject("SELECT id FROM credit_entries", Long.class);
@@ -341,38 +342,41 @@ class OAuthLoginHandlerIntegrationTest extends OAuthScenario {
 			.expectStatus().isNoContent();
 		var login = callback(start(null), "ok", null);
 		var cookie = cookiePair(cookieHeader(login, "SESSION"));
-		assertNotAppliedOnly(cookie);
-		assertThat(get("/api/me", cookie).getResponseBody()).contains("\"status\":\"NOT_APPLIED\"");
+		assertNotJoinedOnly(cookie);
+		assertThat(get("/api/me", cookie).getResponseBody()).contains("\"status\":\"NOT_JOINED\"");
 		assertThat(count("users")).isZero();
 		assertThat(count("credit_entries")).isZero();
 		var csrf = get("/api/me", cookie).getResponseCookies().getFirst("XSRF-TOKEN");
 		// when
-		var response = testRequests.anonymous().post().uri("/api/account/apply")
+		var response = testRequests.anonymous().post().uri("/api/account/join")
+			.contentType(MediaType.APPLICATION_JSON).body("{\"termsAgreed\":true}")
 			.header("Cookie", cookie + "; XSRF-TOKEN=" + csrf.getValue())
 			.header("X-XSRF-TOKEN", csrf.getValue()).exchange().returnResult(String.class);
 		// then
 		assertThat(response.getStatus().value()).isEqualTo(200);
-		assertThat(response.getResponseBody()).contains("\"status\":\"APPLIED\"");
-		var applied = userRepository.findByProviderAndSubject("google", sub).orElseThrow();
-		assertThat(applied.getId()).isNotEqualTo(old.getId());
-		assertThat(applied.getStatus()).isEqualTo(UserStatus.APPLIED);
-		assertThat(applied.getCreditBalance()).isEqualTo(creditProperties.weeklyAmount());
-		assertThat(applied.getApprovedAt()).isNull();
-		assertThat(applied.getCreditRefillAt()).isNull();
+		assertThat(response.getResponseBody()).contains("\"status\":\"ACTIVE\"");
+		var joined = userRepository.findByProviderAndSubject("google", sub).orElseThrow();
+		assertThat(joined.getId()).isNotEqualTo(old.getId());
+		assertThat(joined.getStatus()).isEqualTo(UserStatus.ACTIVE);
+		assertThat(joined.getCreditBalance()).isEqualTo(creditProperties.weeklyAmount());
+		assertThat(joined.getTermsAgreedAt()).isEqualTo(testClock.instant());
+		assertThat(joined.getTermsVersion()).isEqualTo("draft");
+		assertThat(joined.getCreditRefillAt()).isEqualTo(
+			com.mogum.account.domain.CreditRefillSchedule.nextRefillAt(testClock.instant()));
 		var entries = jdbcTemplate.queryForList("SELECT * FROM credit_entries");
 		assertThat(entries).singleElement().satisfies(entry -> {
 			assertThat(entry.get("id")).isNotEqualTo(oldEntryId);
-			assertThat(entry.get("user_id")).isEqualTo(applied.getId());
+			assertThat(entry.get("user_id")).isEqualTo(joined.getId());
 			assertThat(entry.get("type")).isEqualTo("REFILL");
-			assertThat(entry.get("amount")).isEqualTo(applied.getCreditBalance());
+			assertThat(entry.get("amount")).isEqualTo(joined.getCreditBalance());
 			assertThat(entry.get("job_id")).isNull();
 		});
 		assertThat(userRepository.findById(old.getId())).isEmpty();
-		assertIdOnly(cookiePair(cookieHeader(response, "SESSION")), applied.getId().toString());
+		assertIdOnly(cookiePair(cookieHeader(response, "SESSION")), joined.getId().toString());
 		assertPrivate(output, email, name, sub);
 	}
 
-	private void assertNotAppliedOnly(String cookie) {
+	private void assertNotJoinedOnly(String cookie) {
 		String id = new String(Base64.getDecoder().decode(cookie.substring("SESSION=".length())),
 			StandardCharsets.UTF_8);
 
@@ -380,8 +384,8 @@ class OAuthLoginHandlerIntegrationTest extends OAuthScenario {
 			"SELECT principal_name FROM spring_session WHERE session_id = ?", String.class, id)).isNull();
 		Session stored = jdbcIndexedSessionRepository.findById(id);
 		assertThat(stored).isNotNull();
-		assertThat(stored.getAttributeNames()).containsExactly(AccountPrincipal.NOT_APPLIED_SESSION_ATTRIBUTE);
-		assertThat((Object)stored.getAttribute(AccountPrincipal.NOT_APPLIED_SESSION_ATTRIBUTE))
-			.isEqualTo(new AccountPrincipal.NotApplied("google", sub, email, name));
+		assertThat(stored.getAttributeNames()).containsExactly(AccountPrincipal.NOT_JOINED_SESSION_ATTRIBUTE);
+		assertThat((Object)stored.getAttribute(AccountPrincipal.NOT_JOINED_SESSION_ATTRIBUTE))
+			.isEqualTo(new AccountPrincipal.NotJoined("google", sub, email, name));
 	}
 }

@@ -5,7 +5,7 @@ import { retryApiQuery } from './queryClient'
 export interface Me {
   email: string
   name: string
-  status: 'NOT_APPLIED' | 'APPLIED' | 'APPROVED' | 'REJECTED' | (string & Record<never, never>)
+  status: 'NOT_JOINED' | 'ACTIVE' | 'BLOCKED' | (string & Record<never, never>)
   credit?: { balance: number; nextRefillDate: string }
 }
 

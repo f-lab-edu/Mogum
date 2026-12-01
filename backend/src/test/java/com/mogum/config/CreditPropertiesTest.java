@@ -4,12 +4,51 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Configuration;
 
 class CreditPropertiesTest {
+	@Test
+	@DisplayName("서비스 월 상한은 application 설정에서 임시 값 10000을 읽는다")
+	void readsTemporaryServiceMonthlyLimit() {
+		// when
+		applicationContextRunner.run(context -> {
+			// then
+			assertThat(context).hasNotFailed();
+			assertThat(context.getBean(CreditProperties.class).serviceMonthlyLimit()).isEqualTo(10000);
+		});
+	}
+
+	@Test
+	@DisplayName("서비스 월 상한 설정을 바꾸면 바인딩 값도 바뀐다")
+	void bindsConfiguredServiceMonthlyLimit() {
+		// given
+		var configured = applicationContextRunner.withPropertyValues("app.credit.service-monthly-limit=37");
+		// when
+		configured.run(context -> {
+			// then
+			assertThat(context).hasNotFailed();
+			assertThat(context.getBean(CreditProperties.class).serviceMonthlyLimit()).isEqualTo(37);
+		});
+	}
+
+	@ParameterizedTest(name = "월 상한 {0}")
+	@ValueSource(ints = {0, -1})
+	@DisplayName("서비스 월 상한이 0이나 음수면 기동을 거부한다")
+	void rejectsNonPositiveServiceMonthlyLimit(int limit) {
+		// given
+		var configured = applicationContextRunner.withPropertyValues("app.credit.service-monthly-limit=" + limit);
+		// when
+		configured.run(context -> {
+			// then
+			assertThat(context).hasFailed();
+		});
+	}
+
 	@Test
 	@DisplayName("종류별 크레딧은 각각의 설정 키에서 임시 값 1을 읽는다")
 	void readsTemporaryJobAmounts() {

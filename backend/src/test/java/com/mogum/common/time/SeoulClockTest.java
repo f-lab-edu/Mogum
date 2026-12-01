@@ -16,6 +16,25 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class SeoulClockTest {
+	@ParameterizedTest(name = "현재 {0}, 시작 {1}, 끝 {2}")
+	@CsvSource({
+		"2026-11-30T18:59:00Z,2026-10-31T19:00:00Z,2026-11-30T19:00:00Z",
+		"2026-11-30T19:00:00Z,2026-11-30T19:00:00Z,2026-12-31T19:00:00Z",
+		"2026-12-31T19:00:00Z,2026-12-31T19:00:00Z,2027-01-31T19:00:00Z",
+		"2028-02-29T19:00:00Z,2028-02-29T19:00:00Z,2028-03-31T19:00:00Z"
+	})
+	@DisplayName("월 경계는 서울 날짜에서 4시간을 뺀 달의 1일 새벽 4시다")
+	void calculatesMonthBoundaries(String now, String start, String end) {
+		// given
+		var instant = Instant.parse(now);
+		// when
+		var actualStart = SeoulClock.startOfMonth(instant);
+		var actualEnd = SeoulClock.startOfNextMonth(instant);
+		// then
+		assertThat(actualStart).isEqualTo(Instant.parse(start));
+		assertThat(actualEnd).isEqualTo(Instant.parse(end));
+	}
+
 	@ParameterizedTest(name = "시각 {0}, 서울 달력 날짜 {1}")
 	@CsvSource({
 		"2026-12-07T19:00:00Z,2026-12-08",

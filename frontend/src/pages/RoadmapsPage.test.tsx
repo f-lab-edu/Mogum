@@ -13,7 +13,7 @@ function open(data: unknown = { roadmaps: rows }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   clients.push(client)
   const router = createMemoryRouter([{
-    element: <Outlet context={{ status: 'APPROVED' }} />,
+    element: <Outlet context={{ status: 'ACTIVE' }} />,
     children: [
       { path: '/roadmaps', element: <AppLayout><RoadmapsPage /></AppLayout> },
       { path: '/roadmaps/:id', element: <h1>상세 화면 자리</h1> },

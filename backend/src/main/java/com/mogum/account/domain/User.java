@@ -43,13 +43,16 @@ public class User extends AuditedEntity {
 	@Column(nullable = false, columnDefinition = "text")
 	private UserStatus status;
 
-	@Column(name = "approved_at")
-	private Instant approvedAt;
+	@Column(name = "terms_agreed_at")
+	private Instant termsAgreedAt;
+
+	@Column(name = "terms_version", columnDefinition = "text")
+	private String termsVersion;
 
 	@Column(name = "credit_balance", nullable = false)
 	private int creditBalance;
 
-	@Column(name = "credit_refill_at")
+	@Column(name = "credit_refill_at", nullable = false)
 	private Instant creditRefillAt;
 
 	public void refillCredits(int weeklyAmount, Instant nextRefillAt) {
@@ -71,14 +74,18 @@ public class User extends AuditedEntity {
 		creditBalance = Math.addExact(creditBalance, amount);
 	}
 
-	public static User apply(String provider, String subject, String email, String name, int creditBalance) {
+	public static User join(String provider, String subject, String email, String name,
+		int creditBalance, Instant creditRefillAt, Instant termsAgreedAt, String termsVersion) {
 		var user = new User();
 		user.provider = provider;
 		user.subject = subject;
 		user.email = email;
 		user.name = name;
-		user.status = UserStatus.APPLIED;
+		user.status = UserStatus.ACTIVE;
 		user.creditBalance = creditBalance;
+		user.creditRefillAt = creditRefillAt;
+		user.termsAgreedAt = termsAgreedAt;
+		user.termsVersion = termsVersion;
 		return user;
 	}
 }

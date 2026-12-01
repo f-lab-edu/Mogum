@@ -113,7 +113,7 @@ class CourseDeletionServiceIntegrationTest {
 		long userId = user();
 		var course = courseRepository.save(CourseFixtures.single(userId));
 		long callerId = scenario.equals("FOREIGN")
-			? userRepository.save(UserFixtures.approved("other@example.com")).getId() : userId;
+			? userRepository.save(UserFixtures.active("other@example.com")).getId() : userId;
 		long targetId = scenario.equals("MISSING") ? Long.MAX_VALUE : course.getId();
 		if (scenario.equals("DELETED")) {
 			courseDeletionService.delete(userId, targetId);
@@ -211,7 +211,7 @@ class CourseDeletionServiceIntegrationTest {
 	}
 
 	private long user() {
-		var user = userRepository.save(UserFixtures.approved("me@example.com"));
+		var user = userRepository.save(UserFixtures.active("me@example.com"));
 		creditEntryRepository.save(CreditEntry.refill(user, 100));
 		return user.getId();
 	}

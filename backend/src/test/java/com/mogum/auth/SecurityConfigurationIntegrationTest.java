@@ -112,7 +112,7 @@ class SecurityConfigurationIntegrationTest extends SecurityScenario {
 	}
 
 	@Test
-	@DisplayName("현재 회원 응답은 상태와 이메일과 이름만 반환한다")
+	@DisplayName("현재 회원 응답은 상태와 신원 및 크레딧을 반환한다")
 	void returnsPublicFields() {
 		// given
 		var cookie = session();
@@ -122,32 +122,33 @@ class SecurityConfigurationIntegrationTest extends SecurityScenario {
 
 		// then
 		response.expectStatus().isOk().expectBody().json("""
-			{"data":{"status":"APPLIED","email":"session@example.com","name":"session"}}
+			{"data":{"status":"ACTIVE","email":"session@example.com","name":"session",
+			"credit":{"balance":100,"nextRefillDate":"2026-12-08"}}}
 			""", JsonCompareMode.STRICT);
 	}
 
 	@Test
 	@DisplayName("구글 신원 도우미의 세션은 주인 색인과 회원 행 없이 내 정보를 읽는다")
-	void readsNotAppliedSessionOverHttp() {
+	void readsNotJoinedSessionOverHttp() {
 		// given
-		var identity = new AccountPrincipal.NotApplied("google", "new-sub", "new@example.com", "새 이름");
+		var identity = new AccountPrincipal.NotJoined("google", "new-sub", "new@example.com", "새 이름");
 		var helper = new TestSessions(jdbcIndexedSessionRepository);
-		var cookie = helper.createNotApplied(identity);
+		var cookie = helper.createNotJoined(identity);
 
 		// when
 		var response = client(cookie).get().uri("/api/me").exchange();
 
 		// then
 		response.expectStatus().isOk().expectBody().json("""
-			{"data":{"status":"NOT_APPLIED","email":"new@example.com","name":"새 이름"}}
+			{"data":{"status":"NOT_JOINED","email":"new@example.com","name":"새 이름"}}
 			""", JsonCompareMode.STRICT);
 		assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM users", Integer.class)).isZero();
 		assertThat(jdbcTemplate.queryForObject("SELECT principal_name FROM spring_session WHERE session_id = ?",
 			String.class, helper.id(cookie))).isNull();
 
 		Session stored = jdbcIndexedSessionRepository.findById(helper.id(cookie));
-		assertThat(stored.getAttributeNames()).containsExactly(AccountPrincipal.NOT_APPLIED_SESSION_ATTRIBUTE);
-		assertThat((Object)stored.getAttribute(AccountPrincipal.NOT_APPLIED_SESSION_ATTRIBUTE)).isEqualTo(identity);
+		assertThat(stored.getAttributeNames()).containsExactly(AccountPrincipal.NOT_JOINED_SESSION_ATTRIBUTE);
+		assertThat((Object)stored.getAttribute(AccountPrincipal.NOT_JOINED_SESSION_ATTRIBUTE)).isEqualTo(identity);
 	}
 
 	@ParameterizedTest(name = "깨진 세션 {0}")
@@ -159,11 +160,11 @@ class SecurityConfigurationIntegrationTest extends SecurityScenario {
 
 		Session stored = jdbcSession;
 		if (condition.equals("wrong-type")) {
-			stored.setAttribute(AccountPrincipal.NOT_APPLIED_SESSION_ATTRIBUTE, "broken");
+			stored.setAttribute(AccountPrincipal.NOT_JOINED_SESSION_ATTRIBUTE, "broken");
 		}
 		if (condition.equals("blank-name") || condition.equals("mixed")) {
-			stored.setAttribute(AccountPrincipal.NOT_APPLIED_SESSION_ATTRIBUTE,
-				new AccountPrincipal.NotApplied("google", "sub", "me@example.com", condition.equals("blank-name")
+			stored.setAttribute(AccountPrincipal.NOT_JOINED_SESSION_ATTRIBUTE,
+				new AccountPrincipal.NotJoined("google", "sub", "me@example.com", condition.equals("blank-name")
 					? " " : "이름"));
 		}
 		if (condition.equals("mixed")) {
@@ -183,20 +184,13 @@ class SecurityConfigurationIntegrationTest extends SecurityScenario {
 	}
 
 	@ParameterizedTest(name = "변경 후 상태 {0}")
-	@ValueSource(strings = {"APPLIED", "APPROVED", "REJECTED"})
+	@ValueSource(strings = {"ACTIVE", "BLOCKED"})
 	@DisplayName("같은 세션의 상태는 DB에서 매 요청 다시 읽는다")
 	void reloadsUserStatus(String status) {
 		// given
 		var cookie = session();
-		client(cookie).get().uri("/api/me").exchange().expectBody().jsonPath("$.data.status").isEqualTo("APPLIED");
-		// @checkstyle:off — 텍스트 블록의 공백 들여쓰기를 보존한다.
-		jdbcTemplate.update("""
-			UPDATE users SET status = ?,
-			    approved_at = CASE WHEN ? = 'APPROVED' THEN now() END,
-			    credit_refill_at = CASE WHEN ? = 'APPROVED' THEN now() + interval '30 days' END,
-			    updated_at = now()
-			""", status, status, status);
-		// @checkstyle:on
+		client(cookie).get().uri("/api/me").exchange().expectBody().jsonPath("$.data.status").isEqualTo("ACTIVE");
+		jdbcTemplate.update("UPDATE users SET status = ?, updated_at = now()", status);
 
 		// when
 		var response = client(cookie).get().uri("/api/me").exchange();

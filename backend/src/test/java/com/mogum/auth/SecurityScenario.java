@@ -32,8 +32,8 @@ abstract class SecurityScenario {
 		return new TestSessions(jdbcIndexedSessionRepository).create(user.getId());
 	}
 
-	Cookie approvedSession() {
-		var user = userRepository.save(UserFixtures.approved("google", "session-sub", "session@example.com"));
+	Cookie activeSession() {
+		var user = userRepository.save(UserFixtures.active("google", "session-sub", "session@example.com"));
 		return new TestSessions(jdbcIndexedSessionRepository).create(user.getId());
 	}
 

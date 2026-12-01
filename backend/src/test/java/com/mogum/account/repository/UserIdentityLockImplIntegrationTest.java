@@ -17,6 +17,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.tomcat.TomcatWebServer;
 import org.springframework.boot.web.server.context.WebServerApplicationContext;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.session.jdbc.JdbcIndexedSessionRepository;
 import org.springframework.test.web.servlet.client.RestTestClient;
@@ -44,10 +45,10 @@ class UserIdentityLockImplIntegrationTest {
 
 	@ParameterizedTest(name = "서로 다른 세션 {0}")
 	@ValueSource(booleans = {true, false})
-	@DisplayName("같은 신원의 동시 신청은 실제 HTTP와 DB에서 함께 잠금을 기다리고 세션 수에 관계없이 한 번만 채운다")
-	void serializesConcurrentApplicationsAcrossSessions(boolean separateSessions) throws Exception {
+	@DisplayName("같은 신원의 동시 가입은 실제 HTTP와 DB에서 함께 잠금을 기다리고 세션 수에 관계없이 한 번만 채운다")
+	void serializesConcurrentJoinsAcrossSessions(boolean separateSessions) throws Exception {
 		// given
-		var identity = new AccountPrincipal.NotApplied("google", "concurrent-sub", "concurrent@example.com", "동시 신청");
+		var identity = new AccountPrincipal.NotJoined("google", "concurrent-sub", "concurrent@example.com", "동시 가입");
 		var first = identityClient(identity);
 		var second = separateSessions ? identityClient(identity) : first;
 
@@ -63,18 +64,20 @@ class UserIdentityLockImplIntegrationTest {
 
 			try (var statement = connection.prepareStatement(
 				"SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(?, 0))")) {
-				statement.setString(1, "account.apply:" + identity.provider() + ":" + identity.subject());
+				statement.setString(1, "account.join:" + identity.provider() + ":" + identity.subject());
 				statement.execute();
 			}
 
 			// when
 			var futures = List.of(
 				executor.submit(() -> first.post()
-					.uri("/api/account/apply")
+					.uri("/api/account/join")
+					.contentType(MediaType.APPLICATION_JSON).body("{\"termsAgreed\":true}")
 					.exchange()
 					.returnResult(String.class)),
 				executor.submit(() -> second.post()
-					.uri("/api/account/apply")
+					.uri("/api/account/join")
+					.contentType(MediaType.APPLICATION_JSON).body("{\"termsAgreed\":true}")
 					.exchange()
 					.returnResult(String.class)));
 
@@ -103,7 +106,7 @@ class UserIdentityLockImplIntegrationTest {
 				// 같은 세션은 ID 회전 때문에 응답 계약이 없다. 행과 기록만 검증한다.
 				if (separateSessions) {
 					assertThat(response.getStatus().value()).isEqualTo(200);
-					assertThat(response.getResponseBody()).contains("\"status\":\"APPLIED\"");
+					assertThat(response.getResponseBody()).contains("\"status\":\"ACTIVE\"");
 					assertThat(response.getResponseCookies().getFirst("SESSION")).isNotNull();
 				}
 			}
@@ -130,8 +133,8 @@ class UserIdentityLockImplIntegrationTest {
 		}
 	}
 
-	private RestTestClient identityClient(AccountPrincipal.NotApplied identity) {
-		var cookie = new TestSessions(jdbcIndexedSessionRepository).createNotApplied(identity);
+	private RestTestClient identityClient(AccountPrincipal.NotJoined identity) {
+		var cookie = new TestSessions(jdbcIndexedSessionRepository).createNotJoined(identity);
 		var client = testRequests.anonymous().mutate().defaultCookie("SESSION", cookie.getValue()).build();
 		var token = client.get().uri("/api/me").exchange().returnResult().getResponseCookies().getFirst("XSRF-TOKEN");
 		return client.mutate()
