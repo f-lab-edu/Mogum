@@ -100,6 +100,11 @@
       "dir": "12-delete-withdraw",
       "status": "completed",
       "completed_at": "2026-11-26T15:50:47+0900"
+    },
+    {
+      "dir": "13-open-signup",
+      "status": "completed",
+      "completed_at": "2026-12-06T16:15:15+0900"
     }
   ]
 }

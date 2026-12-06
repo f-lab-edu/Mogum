@@ -349,7 +349,7 @@ class WorkerLifecycleIntegrationTest {
 	}
 
 	private long user() {
-		var user = userRepository.save(UserFixtures.approved(
+		var user = userRepository.save(UserFixtures.active(
 			"lifecycle@example.com", 100, testClock.instant().plus(Duration.ofDays(30))));
 		creditEntryRepository.save(CreditEntry.refill(user, 100));
 		return user.getId();

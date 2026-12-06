@@ -41,14 +41,14 @@ class CreditRefillServiceTest {
 	Clock clock;
 	private final FakeCreditEntryRepository creditEntryRepository = new FakeCreditEntryRepository();
 	private final Instant now = Instant.parse("2026-11-07T19:00:00Z");
-	private final CreditProperties creditProperties = new CreditProperties(25, 1, 1, 1, 1, 1, 1);
+	private final CreditProperties creditProperties = new CreditProperties(25, 1, 1, 1, 1, 1, 1, 10000);
 
 	@Test
 	@DisplayName("목록 읽기 실패는 사용자 없이 안전한 스택 한 번만 남기고 밖으로 던지지 않는다")
 	void containsCandidateQueryFailure(CapturedOutput output) {
 		// given
 		given(clock.instant()).willReturn(now);
-		given(userRepository.findApprovedIdsDueForRefill(now)).willThrow(
+		given(userRepository.findActiveIdsDueForRefill(now)).willThrow(
 			new IllegalStateException("query-private-marker", new RuntimeException("cause-marker")));
 		var service = service();
 
@@ -66,7 +66,7 @@ class CreditRefillServiceTest {
 	void readsClockOnceAndStartsSeparateTransactionsAfterSelection() {
 		// given
 		given(clock.instant()).willReturn(now);
-		given(userRepository.findApprovedIdsDueForRefill(now)).willReturn(List.of(1L, 2L));
+		given(userRepository.findActiveIdsDueForRefill(now)).willReturn(List.of(1L, 2L));
 		given(platformTransactionManager.getTransaction(any())).willAnswer(invocation -> {
 			TransactionDefinition definition = invocation.getArgument(0);
 			assertThat(definition.getPropagationBehavior()).isEqualTo(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
@@ -74,7 +74,7 @@ class CreditRefillServiceTest {
 		});
 		for (long id : List.of(1L, 2L)) {
 			given(userRepository.findByIdForUpdate(id)).willReturn(java.util.Optional.of(
-				UserFixtures.withId(UserFixtures.approved(id + "@example.com", 7, now), id)));
+				UserFixtures.withId(UserFixtures.active(id + "@example.com", 7, now), id)));
 		}
 
 		// when
@@ -83,7 +83,7 @@ class CreditRefillServiceTest {
 		// then
 		var order = inOrder(clock, userRepository, platformTransactionManager);
 		order.verify(clock).instant();
-		order.verify(userRepository).findApprovedIdsDueForRefill(now);
+		order.verify(userRepository).findActiveIdsDueForRefill(now);
 		for (long id : List.of(1L, 2L)) {
 			order.verify(platformTransactionManager).getTransaction(any());
 			order.verify(userRepository).findByIdForUpdate(id);

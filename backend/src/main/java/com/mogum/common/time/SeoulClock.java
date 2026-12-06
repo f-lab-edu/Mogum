@@ -18,6 +18,17 @@ public final class SeoulClock {
 		return instant.atZone(ZONE).toLocalDate();
 	}
 
+	/** 주어진 시각이 속한 달의 서울 1일 새벽 4시. */
+	public static Instant startOfMonth(Instant instant) {
+		return instant.atZone(ZONE).minusHours(4).toLocalDate().withDayOfMonth(1)
+			.atTime(4, 0).atZone(ZONE).toInstant();
+	}
+
+	/** 같은 시각을 기준으로 다음 달의 서울 1일 새벽 4시를 구한다. */
+	public static Instant startOfNextMonth(Instant instant) {
+		return startOfMonth(instant).atZone(ZONE).plusMonths(1).toInstant();
+	}
+
 	public Instant now() {
 		return clock.instant();
 	}

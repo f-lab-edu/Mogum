@@ -60,8 +60,8 @@ class JobReadServiceIntegrationTest {
 	@DisplayName("홈 작업은 본인의 기다림과 만드는 중과 실패만 받은 시각과 ID의 내림차순으로 읽는다")
 	void listsOnlyOwnedUnfinishedJobsInReceiveOrder() {
 		// given
-		long owner = userRepository.save(UserFixtures.approved("me@example.com")).getId();
-		long other = userRepository.save(UserFixtures.approved("other@example.com")).getId();
+		long owner = userRepository.save(UserFixtures.active("me@example.com")).getId();
+		long other = userRepository.save(UserFixtures.active("other@example.com")).getId();
 		var input = new LearningInput("자바", Level.BEGINNER, null, Purpose.WORK, null, null);
 		var now = testClock.instant();
 		var oldest = generationJobRepository.save(GenerationJobFixtures.newCourse(owner, input));
@@ -93,7 +93,7 @@ class JobReadServiceIntegrationTest {
 	@DisplayName("홈 작업이 없으면 빈 목록을 반환한다")
 	void listsNoJobsForEmptyAccount() {
 		// given
-		long owner = userRepository.save(UserFixtures.approved("me@example.com")).getId();
+		long owner = userRepository.save(UserFixtures.active("me@example.com")).getId();
 
 		// when
 		var result = jobReadService.unfinished(owner);
@@ -107,7 +107,7 @@ class JobReadServiceIntegrationTest {
 	@DisplayName("홈 작업 항목은 작업 하나 읽기의 입력 요약과 현재 제목과 실패 오류를 그대로 쓰며 성공은 제외한다")
 	void matchesSingleReadForEveryTypeAndStatus(JobType type, JobStatus status) {
 		// given
-		long owner = userRepository.save(UserFixtures.approved("me@example.com")).getId();
+		long owner = userRepository.save(UserFixtures.active("me@example.com")).getId();
 		var input = new LearningInput("물리", Level.OTHER, "수학은 알아요", Purpose.OTHER, "연구", "비공개 메모");
 		var course = courseRepository.save(CourseFixtures.single(owner));
 		var roadmap = roadmapRepository.save(RoadmapFixtures.roadmap(owner));
@@ -173,7 +173,7 @@ class JobReadServiceIntegrationTest {
 	@DisplayName("여섯 종류의 모든 상태를 요약과 성공 결과 또는 실패 묶음으로 읽고 DB를 보존한다")
 	void readsAllTypesAndStates(JobType type, JobStatus status) {
 		// given
-		long owner = userRepository.save(UserFixtures.approved("me@example.com")).getId();
+		long owner = userRepository.save(UserFixtures.active("me@example.com")).getId();
 		var input = new LearningInput("물리", Level.OTHER, "수학은 알아요", Purpose.OTHER, "연구", "비공개 메모");
 		var course = courseRepository.save(CourseFixtures.single(owner));
 		var roadmap = roadmapRepository.save(RoadmapFixtures.roadmap(owner));
@@ -270,7 +270,7 @@ class JobReadServiceIntegrationTest {
 	@DisplayName("실패 까닭 넷을 사용자 행동이 같은 두 묶음으로 반환한다")
 	void groupsFailureCauses(JobType type, JobErrorType error) {
 		// given
-		long owner = userRepository.save(UserFixtures.approved("me@example.com")).getId();
+		long owner = userRepository.save(UserFixtures.active("me@example.com")).getId();
 		var input = new LearningInput("자바", Level.BEGINNER, null, Purpose.WORK, null, null);
 		var course = courseRepository.save(CourseFixtures.single(owner));
 		var roadmap = roadmapRepository.save(RoadmapFixtures.roadmap(owner));
@@ -302,7 +302,7 @@ class JobReadServiceIntegrationTest {
 	@DisplayName("남의 작업과 없는 작업은 같은 오류로 반환한다")
 	void rejectsForeignAndMissingJobs() {
 		// given
-		long owner = userRepository.save(UserFixtures.approved("owner@example.com")).getId();
+		long owner = userRepository.save(UserFixtures.active("owner@example.com")).getId();
 		var job = generationJobRepository.save(GenerationJobFixtures.newCourse(owner,
 			new LearningInput("비공개 주제", Level.BEGINNER, null, Purpose.WORK, null, null)));
 

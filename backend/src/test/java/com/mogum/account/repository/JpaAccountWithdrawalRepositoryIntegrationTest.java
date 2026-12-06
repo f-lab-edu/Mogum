@@ -36,8 +36,8 @@ class JpaAccountWithdrawalRepositoryIntegrationTest {
 	@DisplayName("탈퇴의 작업 잠금은 다른 사람과 사용자 행을 잡지 않고 자기 작업을 트랜잭션 끝까지 잡는다")
 	void locksOnlyOwnedJobsUntilCommit() throws Exception {
 		// given
-		long userId = userRepository.save(UserFixtures.approved("me@example.com")).getId();
-		long otherId = userRepository.save(UserFixtures.approved("other@example.com")).getId();
+		long userId = userRepository.save(UserFixtures.active("me@example.com")).getId();
+		long otherId = userRepository.save(UserFixtures.active("other@example.com")).getId();
 		long jobId = generationJobRepository.save(GenerationJobFixtures.newCourse(userId,
 			CourseFixtures.single(userId).getInput())).getId();
 		long otherJobId = generationJobRepository.save(GenerationJobFixtures.newCourse(otherId,

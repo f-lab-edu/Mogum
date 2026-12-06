@@ -33,10 +33,6 @@ export default function LoginPage() {
           <h1 ref={heading} tabIndex={-1} className="text-title font-extrabold text-balance">배운 걸 잊지 않게, 복습이 다음 강의를 바꾸는 학습</h1>
           <p className="text-small text-pretty text-text-secondary">주제만 정하면 AI가 강의를 짜고 만들어요. 복습 결과를 보고 이미 아는 건 짧게, 흔들리는 건 자세히 다음 강의를 만들어요.</p>
         </div>
-        <div className="mt-8 rounded-control border border-border bg-surface-soft p-4 text-left text-small">
-          <p className="font-bold">정원제로 운영해요</p>
-          <p className="mt-2 text-text-secondary">구글로 로그인한 뒤 신청하면, 운영자가 확인하고 승인해요.</p>
-        </div>
         <div className="mt-6">
           <a href={googleLoginUrl()} className="flex h-11 w-full items-center justify-center gap-2.5 rounded-google border border-google-border bg-surface px-3 font-google text-google font-medium tracking-google text-google-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
             <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true" className="shrink-0">

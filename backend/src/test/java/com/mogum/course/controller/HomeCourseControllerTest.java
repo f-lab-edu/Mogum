@@ -36,7 +36,7 @@ class HomeCourseControllerTest {
 	void authenticate() {
 		var context = SecurityContextHolder.createEmptyContext();
 		context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
-			new AccountPrincipal.Member(7L, "me@example.com", "나", UserStatus.APPROVED), null, List.of()));
+			new AccountPrincipal.Member(7L, "me@example.com", "나", UserStatus.ACTIVE), null, List.of()));
 		SecurityContextHolder.setContext(context);
 	}
 

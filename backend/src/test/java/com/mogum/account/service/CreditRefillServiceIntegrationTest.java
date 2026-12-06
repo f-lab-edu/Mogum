@@ -28,7 +28,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 import com.mogum.account.domain.CreditEntry;
 import com.mogum.account.domain.User;
 import com.mogum.account.domain.UserFixtures;
-import com.mogum.account.domain.UserStatus;
 import com.mogum.account.repository.CreditEntryRepository;
 import com.mogum.account.repository.FakeCreditEntryRepository;
 import com.mogum.account.repository.UserRepository;
@@ -75,7 +74,7 @@ class CreditRefillServiceIntegrationTest {
 
 	@ParameterizedTest(name = "이전 잔액 {0}, 바뀐 금액 {1}")
 	@CsvSource({"7,18", "25,0", "40,-15"})
-	@DisplayName("때가 된 승인 사용자는 0과 음수를 포함한 차액을 기록하고 서울 04시를 7일 옮긴다")
+	@DisplayName("때가 된 가입 사용자는 0과 음수를 포함한 차액을 기록하고 서울 04시를 7일 옮긴다")
 	void refillsDueUserAndPreservesLedger(int balance, int delta, CapturedOutput output) {
 		// given
 		var user = prepare("me@example.com", balance, DUE);
@@ -106,25 +105,43 @@ class CreditRefillServiceIntegrationTest {
 	}
 
 	@Test
-	@DisplayName("아직 때가 안 된 사람과 신청 및 거절 상태는 바꾸지 않는다")
-	void skipsFutureAndUnapprovedUsers() {
+	@DisplayName("아직 때가 안 된 사람과 다음 때가 지난 차단된 사람은 바꾸지 않는다")
+	void skipsFutureAndBlockedUsers() {
 		// given
 		var future = prepare("future@example.com", 8, DUE.plus(Duration.ofDays(7)));
-		var applied = userRepository.save(UserFixtures.user("applied@example.com"));
-		var rejected = userRepository.save(UserFixtures.withStatus(UserFixtures.user("rejected@example.com"),
-			UserStatus.REJECTED));
+		var blocked = prepare("blocked@example.com", 7, DUE);
+		jdbcTemplate.update("UPDATE users SET status = 'BLOCKED', updated_at = ? WHERE id = ?",
+			Timestamp.from(blocked.getUpdatedAt()), blocked.getId());
 
 		// when
 		creditRefillService.refillDue();
 
 		// then
-		for (var user : new User[] {future, applied, rejected}) {
+		for (var user : new User[] {future, blocked}) {
 			var actual = userRepository.findById(user.getId()).orElseThrow();
 			assertThat(actual.getCreditBalance()).isEqualTo(user.getCreditBalance());
 			assertThat(actual.getCreditRefillAt()).isEqualTo(user.getCreditRefillAt());
 			assertThat(actual.getUpdatedAt()).isEqualTo(user.getUpdatedAt());
 		}
+		assertThat(entryCount()).isEqualTo(2);
+	}
+
+	@Test
+	@DisplayName("차단을 풀면 다음 실행에서 밀린 주기를 한 번만 채운다")
+	void refillsMissedCyclesOnceAfterUnblocking() {
+		// given
+		var user = prepare("me@example.com", 8, DUE);
+		jdbcTemplate.update("UPDATE users SET status = 'BLOCKED', updated_at = now() WHERE id = ?", user.getId());
+		testClock.set(DUE.plus(Duration.ofDays(22)));
+		creditRefillService.refillDue();
 		assertThat(entryCount()).isEqualTo(1);
+		jdbcTemplate.update("UPDATE users SET status = 'ACTIVE', updated_at = now() WHERE id = ?", user.getId());
+
+		// when
+		creditRefillService.refillDue();
+
+		// then
+		assertRefilled(user, DUE.plus(Duration.ofDays(28)), 17);
 	}
 
 	@ParameterizedTest(name = "경계에서 {0}초 전")
@@ -212,7 +229,7 @@ class CreditRefillServiceIntegrationTest {
 						Timestamp.from(DUE.plus(Duration.ofDays(7))), Timestamp.from(testClock.instant()),
 						user.getId());
 				} else if (change.equals("rejected")) {
-					sql.update("UPDATE users SET status = 'REJECTED', approved_at = NULL, credit_refill_at = NULL, "
+					sql.update("UPDATE users SET status = 'BLOCKED', "
 						+ "updated_at = ? WHERE id = ?", Timestamp.from(testClock.instant()), user.getId());
 				} else {
 					sql.update("DELETE FROM credit_entries WHERE user_id = ?", user.getId());
@@ -321,7 +338,7 @@ class CreditRefillServiceIntegrationTest {
 
 	private User prepare(String email, int balance, Instant refillAt) {
 		return new TransactionTemplate(platformTransactionManager).execute(status -> {
-			var user = userRepository.save(UserFixtures.approved(email, balance, refillAt));
+			var user = userRepository.save(UserFixtures.active(email, balance, refillAt));
 			creditEntryRepository.save(CreditEntry.refill(user, balance));
 			return user;
 		});

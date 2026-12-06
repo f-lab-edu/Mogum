@@ -102,7 +102,7 @@ class NewRoadmapGeneratorIntegrationTest {
 	void createsRoadmapAndUnplannedCourses(CapturedOutput output) throws InterruptedException {
 		// given
 		testChatProvider.reset();
-		var user = userRepository.save(UserFixtures.approved(
+		var user = userRepository.save(UserFixtures.active(
 			"me@example.com", 100, testClock.instant().plus(Duration.ofDays(30))));
 		creditEntryRepository.save(CreditEntry.refill(user, 100));
 		long id = jobIntakeService.receive(user.getId(), new JobRequest(JobType.NEW_ROADMAP, null,
@@ -263,7 +263,7 @@ class NewRoadmapGeneratorIntegrationTest {
 	}
 
 	private long receive() {
-		var user = userRepository.save(UserFixtures.approved("me@example.com", 100,
+		var user = userRepository.save(UserFixtures.active("me@example.com", 100,
 			testClock.instant().plus(Duration.ofDays(30))));
 		creditEntryRepository.save(CreditEntry.refill(user, 100));
 		return jobIntakeService.receive(user.getId(), new JobRequest(JobType.NEW_ROADMAP, null,

@@ -28,7 +28,7 @@
 │   │   ├── config/                  # 설정 값 · 시계 · Auditing · 요청 로그 필터 · API와 워커를 한 서버에 조립 — worker · generation 의 빈 등록
 │   │   ├── common/                  # api(성공 · 오류 응답) · time · logging · persistence — 그대로 쓴다
 │   │   ├── auth/                    # 구글 로그인 · 세션 → 사용자 — 그대로 쓴다
-│   │   ├── account/                 # 사용자 · 로그인 → 신청 · 승인 · 거절됨으로 바꾼다(ADR-147) · 크레딧도 여기서(ADR-153)
+│   │   ├── account/                 # 사용자 · 로그인 → 신청 · 승인 · 거절됨으로 바꿨다(ADR-147) → 가입 · 차단됨으로 바꾼다(ADR-193 · ADR-194) · 크레딧 · 전체 상한도 여기서(ADR-153 · ADR-196)
 │   │   ├── course/                  # 로드맵 · 코스 · 강의 · 강의 자료 — 02 §8.3. 입력 칸 묶음도 여기(job 이 함께 쓴다)
 │   │   ├── card/                    # 카드 · 카드의 개념 연결 · 복습 · 개념 사전 — 02 §8.4. 강의는 ID 값으로 가리킨다
 │   │   ├── job/                     # 만드는 작업 받기 · 읽기 · 다시 시도 · 버리기(ADR-143)
@@ -74,6 +74,7 @@
 | `frontend/` | 스택 · 로그인 확인 · 요청 도구 | 화면 자체는 06 대로 새로 만든다 | — |
 
 - **계정**(ADR-147) — 정해 둔 이메일만 들어오던 것을 누구나 신청 · 운영자가 승인 · 거절로 바꾼다. 역할은 지운다 — 운영자는 DB 에서 직접 한다(ADR-060). `4-account` step 0에서 `V9__migrate_account_schema.sql`로 옛 상태를 옮기고 이름 · 크레딧 잔액 · 채움 기록을 넣었다. `User.apply(provider, subject, email, name, creditBalance)` · `CreditEntry.refill(user, amount)`와 `CreditEntryRepository`를 두었고, 허용 목록 설정 · 역할 · 약관 칸은 제거했다. 로그인은 기존 회원 ID 또는 `LoginResult.NotApplied(ExternalAccount)`를 반환하며 행을 만들지 않는다. step 1에서 신청 전 콜백은 구글 신원만 JDBC 세션에 담고 화면의 `/`로 보내도록 바꿨다. 요청 인증은 `AccountPrincipal`로 통일하고 권한 없이 구성한다. 「나」의 구현 경로와 칸은 [05 §3](./05-api.md#3-읽기--화면마다-한-번)에 적었다. `6-job-worker` step 1에서 `account.service.CreditLedger`의 `lock(long userId)` · `consume(long userId, long jobId, int amount)` · `restoreIfOwed(long userId, long jobId)`를 더했다. `UserRepository.findByIdForUpdate(long id)`의 JPA `PESSIMISTIC_WRITE`로 `users` 행을 잠그고, 기본 `@Transactional` 전파로 호출자의 트랜잭션에 참여한다. 잔액은 JPA 변경 감지와 Auditing으로 갱신한다. `CreditEntry.jobId`는 `Long` 값이며 `consume` · `restore` 팩토리는 크기를 양수로 받아 각각 음수 · 양수로 담는다. 같은 사용자 기록은 행 잠금 안에서 쓰므로 `created_at` 대신 증가하는 `id`로 최신 작업 기록과 마지막 채움의 앞뒤를 가른다.
+- 가입 열기 TASK step 1에서 계정의 `ApplyController` · `ApplyService`를 `JoinController` · `JoinService`로, `LoginResult.NotApplied` · `AccountPrincipal.NotApplied`를 `NotJoined`로 바꾸고 `JoinRequest`의 약관 동의를 검증한다. 경로 · 응답 · 인증 계약은 [05](./05-api.md)에 적었다.
 - **커리큘럼 모델**(ADR-148) — 단계를 두지 않고(ADR-070) 상태(ADR-136) · 입력(ADR-137) · 강의 한 줄(ADR-020 · ADR-138)이 달라 새로 만든다. 운영에 적용한 마이그레이션은 고치지 않고 새 마이그레이션으로 지우고 만든다 — 커리큘럼을 만드는 API 가 아직 없어 운영 DB 에 커리큘럼 데이터가 없다. 패키지 이름은 GLOSSARY, 테이블은 [02 §8](./02-domain-data.md#8-테이블)을 따른다. `5-learning-model` step 0에서 `V10__create_learning_model.sql`로 옛 네 테이블을 지우고 `roadmaps` · `courses` · `lessons` · `materials` · `cards` · `card_concepts` · `reviews` · `concepts` 여덟 테이블을 만들었다. 옛 `curriculum` 패키지의 코드와 테스트도 제거했다. step 1에서 `course.domain`에 `Roadmap` · `Course` · `Lesson` · `Material`과 `RoadmapStatus` · `CourseStatus` · `Level` · `Purpose`를 두었다. 생성 팩토리는 `Roadmap.plan(long userId, LearningInput input, String title, String description)` · `Course.single(long userId, LearningInput input, String title)` · `Course.inRoadmap(Roadmap roadmap, int position, String title, String planDescription, List<PlannedConcept> planConcepts)` · `Lesson.listed(Course course, int position, String title, String description, List<PlannedConcept> concepts)` · `Material.write(Lesson lesson, String body)`다. `LearningInput`은 여섯 입력 칸을 공유하는 변경 메서드 없는 `@Embeddable`이고, `PlannedConcept(String name, String definition)`은 record다. `List<PlannedConcept>`는 `@JdbcTypeCode(SqlTypes.JSON)` · `@Column(columnDefinition = "jsonb")`로 매핑한다. Hibernate 7.4.5의 소스 JAR(`SessionFactoryOptionsBuilder` · `JacksonIntegration` · `Jackson3JsonFormatMapper`)과 Gradle 의존성 조회로 기본 매퍼가 클래스패스에 따라 Jackson 2를 먼저 고름을 확인했다. 클래스패스에 Jackson 2와 3가 함께 있어도 JSON 칸의 매퍼가 달라지지 않도록 `application.yml`의 `spring.jpa.properties.hibernate.type.json_format_mapper: jackson3`로 Jackson 3.1.5를 명시했다. `LessonRepositoryTest`에서 실제 선택된 매퍼를 확인하고, `CourseRepositoryTest`와 함께 PostgreSQL 저장·재조회 및 SQL 비교로 한국어 · 목록 순서 · `name`/`definition` 키를 검증했다. 네 레포지토리는 `Repository<T, Long>`만 상속하고 `save` · `findById`만 선언한다. step 2에서 `card.domain`에 `Card` · `Concept` · `CardConcept` · `Review`와 `CardStatus` · `FsrsState` · `Rating`을 두었다. 생성 팩토리는 `Card.write(long userId, long lessonId, int position, String question, String answer)` · `Concept.add(long userId, String name, String definition, float[] embedding)` · `CardConcept.link(Card card, Concept concept)` · `Review.record(Card card, Rating rating)`다. `CardConceptId(Long cardId, Long conceptId)` record를 `@EmbeddedId`로 쓰고, 같은 칸의 부모 연관관계는 읽기 전용 LAZY 매핑으로 둔다. `CardConcept`는 `Persistable<CardConceptId>`를 구현해 공용 Auditing의 `createdAt`이 비었으면 새 연결로 판단한다 — 새 복합 키 연결의 `save`가 `merge`로 중복을 덮지 않고 `persist`하도록 하며, `CardConceptRepositoryTest`에서 중복 저장의 기본 키 제약 위반을 검증했다. 네 레포지토리는 `Repository<T, ID>`만 상속하고 `<S extends T> S save(S entity)` · `Optional<T> findById(ID id)`만 선언한다. 임베딩은 `org.hibernate.orm:hibernate-vector`를 버전 없이 추가하고 `float[]`에 `@JdbcTypeCode(SqlTypes.VECTOR)` · `@Column(columnDefinition = "vector")`를 붙여 차원을 고정하지 않는다. Boot 4.1.1 BOM · Hibernate BOM과 Gradle `dependencyInsight`로 7.4.5.Final 선택을 확인했고, 해당 버전 소스 JAR의 `PGVectorTypeContributor` · `PGVectorJdbcType` · `VectorDdlType`으로 PostgreSQL 타입 등록 · 저장/조회 · 차원 처리를 확인했다. `ConceptRepositoryTest`는 `ddl-auto: validate`에서 3차원과 5차원 값을 함께 저장·재조회하고, SQL의 `vector_dims` 및 실제 칸 타입 `vector`도 확인한다. 카드 초기 FSRS 값 · 부모 LAZY · 공용 `TestClock`의 생성/수정 시각도 레포지토리 테스트로 검증했다.
 
 - **만드는 작업** — `6-job-worker` step 0에서 `V11__create_generation_jobs.sql`로 `generation_jobs`와 `credit_entries.job_id`(작업 삭제 시 `SET NULL`)를 만들었다. 같은 대상 중복을 막는 부분 고유 색인은 [02 §8.5](./02-domain-data.md#85-만들기--호출)에 적었다. `job.domain.GenerationJob`은 `AuditedEntity`를 상속하고 사용자 · 대상은 ID 값, 입력은 기존 `LearningInput`의 `@Embedded` 매핑으로 둔다. 받기 팩토리는 `newCourse(long userId, LearningInput input)` · `newRoadmap(long userId, LearningInput input)` · `planRoadmapCourse(long userId, long courseId)` · `replanCourse(long userId, long courseId, String feedback)` · `replanRoadmap(long userId, long roadmapId, String feedback)` · `material(long userId, long lessonId)`이며 모두 `QUEUED` · `claim_count = 0`으로 시작한다. `JobType` · `JobStatus` · `JobErrorType`을 두었고, `job.repository.GenerationJobRepository`는 `Repository<GenerationJob, Long>`만 상속해 `<S extends GenerationJob> S save(S entity)` · `Optional<GenerationJob> findById(Long id)`만 선언했다. `6-job-worker` step 2에서 `GenerationJob.retry()`로 실패를 기다림으로 돌리고 오류와 끝난 때를 비운다. `job.JobIntakeHandler`는 `type()` · `check(long userId, JobRequest request)`를 나눈다. 운영 구현은 이 절의 새로 배우기 처리기부터 더했다. 받기 값은 `JobRequest(JobType type, Long targetId, LearningInput input, String feedback)`다. `job.service.JobIntakeService`의 `receive(long userId, JobRequest request)` · `retry(long userId, long jobId)`는 `JobResult(long id, JobStatus status)`를 돌려주고, `discard(long userId, long jobId)`는 반환값이 없다. 세 동작은 한 `@Transactional` 안에서 `CreditLedger.lock(userId)`를 먼저 부른다. 받기는 주인 → 처리기 → 같은 대상 → 건 수 → 작업 저장 · 크레딧 사용 순서다. 처리기가 없으면 `INVALID_REQUEST`로 거절한다. 레포지토리에 같은 대상 조회(`findSameTarget`) · 사용자별 진행 건 수(`countByUserIdAndStatusIn`) · 버리기(`delete`)를 더했다.
@@ -187,15 +188,16 @@
 |---|---|---|---|
 | 한 사람이 동시에 걸 수 있는 만들기 | 정한 수까지 — 만드는 중 · 차례를 기다리는 것을 모든 종류 함께 센다 | 받지 않는다 — 「만드는 중인 것이 많음」 | ADR-104 · ADR-116 |
 | 서비스 전체에서 동시에 만드는 수 | 워커 수의 합 | 차례를 기다린다 — 「차례를 기다리고 있어요」 | ADR-105 |
+| 서비스 전체에서 한 달에 쓰는 양 | 전체 상한까지 — §7 | 받지 않는다 — 다음 달까지(`SERVICE_LIMIT_REACHED` — 05 §1.2) | ADR-196 |
 
-- 한 사람이 여럿을 걸 수 있게 한 것은 기다리는 화면을 떠나 다른 강의를 공부할 수 있게 하려는 것이다 — 새 강의를 열면 강의 자료를 만들어야 한다. 그래서 서비스 전체에 걸리는 만들기는 「10명 × 정한 수」까지다.
+- 한 사람이 여럿을 걸 수 있게 한 것은 기다리는 화면을 떠나 다른 강의를 공부할 수 있게 하려는 것이다 — 새 강의를 열면 강의 자료를 만들어야 한다. 그래서 서비스 전체에 걸리는 만들기는 「가입한 사람 × 정한 수」까지다 — 정원을 풀어 상한이 없어졌고(ADR-192), 줄이 얼마나 길어지는지는 부하 테스트에서 본다([07 §4](./07-testing.md#4-부하-테스트)).
 - 한 사람이 건 수는 받을 때 DB 에서 세고, 같은 순간의 두 요청이 함께 넘지 않게 한다(ADR-133).
 - `6-job-worker` step 2 구현: `application.yml`의 `app.job.max-in-progress-per-user` 한 곳에서 임시 값 **3**을 읽는다(`config.JobProperties.maxInProgressPerUser()`). 받기와 실패의 다시 시도 모두 `CreditLedger.lock`의 `users` 행 `PESSIMISTIC_WRITE` 잠금 뒤 `QUEUED` · `RUNNING`을 DB에서 센다. 같은 사람의 동시 요청은 트랜잭션이 끝날 때까지 기다려 상한을 함께 넘지 않는다. 서버 메모리의 잠금 · 카운터는 없다.
 - 앞에 몇 명인지 같은 숫자는 보이지 않는다(ADR-089).
 
 ## 7. 비용 통제 — 크레딧
 
-**사용자마다 기간 한도를 두고 크레딧으로 센다**(ADR-106 · ADR-107). 서비스 전체 상한은 따로 두지 않는다 — 「한 명 한도 × 정원 10명」으로 묶인다. 한 사람 때문에 다른 사람이 막히지 않는다.
+**사용자마다 기간 한도를 두고 크레딧으로 센다**(ADR-106 · ADR-107). **서비스 전체에도 한 달 상한을 두고 서버가 센다**(ADR-196) — 정원을 풀어(ADR-192) 「한 명 한도 × 10명」으로 묶이던 총액이 사라졌다. 사람별 크레딧이 있어 한 사람이 다른 사람의 몫을 쓰지는 못하지만, 전체 상한에 닿으면 모두가 함께 막힌다.
 
 | 규칙 | 내용 | 근거 |
 |---|---|---|
@@ -203,28 +205,31 @@
 | 다시 짜기도 쓴다 | 횟수 상한은 없다 | ADR-111 |
 | 성공한 만들기만 크레딧이 나간다 | 받을 때 쓰고, 실패하면 복구한다 — 성공하면 그대로 둔다. 다시 시도는 다시 쓴다 | ADR-112 · ADR-166 |
 | 7일마다 채운다 | 남은 것은 넘기지 않고 한 주 몫으로 다시 맞춘다 | ADR-108 · ADR-109 · ADR-189 |
-| 채우는 날 | 첫 몫은 신청할 때 넣는다 — 승인 전에는 쓰지 못한다. 그 뒤 사람마다 승인한 날부터 7일마다 새벽 4시(하루의 경계와 같다 — ADR-017) | ADR-110 · ADR-173 · ADR-189 |
-| 한 주 몫 | 운영자의 한 달 예산 ÷ 정원 10명 × 7/30 — 그 몫으로 코스 몇 개도 만들 수 없으면 정원을 다시 본다 | ADR-115 · ADR-189 |
+| 채우는 날 | 첫 몫은 가입할 때 넣고 바로 쓴다. 그 뒤 사람마다 가입한 날부터 7일마다 새벽 4시(하루의 경계와 같다 — ADR-017). 차단된 동안은 채우지 않는다 | ADR-110 · ADR-173 · ADR-189 · ADR-193 · ADR-194 |
+| 한 주 몫 | 한 사람이 한 주에 배우기에 충분한 양 — 정원으로 나누지 않는다 | ADR-189 · ADR-197 |
+| 서비스 전체 상한 | 이번 달(한국 시간 1일 새벽 4시부터)의 씀 − 복구 합이 운영자의 한 달 예산을 크레딧으로 바꾼 값에 닿으면 새 만들기 · 다시 시도를 받지 않는다. 이미 받은 작업은 끝까지 만든다. 같은 순간의 요청은 잠그지 않아 동시에 받은 만큼 조금 넘을 수 있다 | ADR-133 · ADR-196 |
 | 보이는 곳 | 내 정보 탭에서만 — 남은 크레딧 · 다음에 채워지는 날 | ADR-113 |
-| 모자라면 | 받지 않는다 — 「크레딧 부족」, 다음에 채워지는 날과 함께 | ADR-116 |
+| 모자라면 | 받지 않는다 — 「크레딧 부족」, 다음에 채워지는 날과 함께. 전체 상한에 닿으면 「서비스 전체 상한」 — 다시 만들 수 있는 날(다음 달 1일)과 함께([05 §1.2](./05-api.md#12-오류--묶음-이름과-서버가-정한-문구)의 `SERVICE_LIMIT_REACHED`) | ADR-116 · ADR-196 |
 
+- 가입 열기 TASK step 2 구현: `CreditEntryRepository.sumUsageBetween(start, end)`가 서비스 전체 `CONSUME` · `RESTORE`의 `amount` 합을 음수로 바꿔 단일 집계 쿼리로 읽는다. `CreditLedger.consume`은 사람별 잔액을 먼저 검사한 뒤 `Clock`을 한 번 읽고 `SeoulClock.startOfMonth` · `startOfNextMonth`로 구한 범위의 사용량에 이번 양을 더해 상한을 검사한다. 합을 셀 때 잡는 잠금은 없고, 사용자별 잔액의 기존 행 잠금만 유지한다. 설정은 `app.credit.service-monthly-limit`(`CreditProperties.serviceMonthlyLimit()`), 0 이하면 기동을 거부한다.
 - 한 주 몫의 구현 설정은 `application.yml`의 `app.credit.weekly-amount` 한 곳이며 `config.CreditProperties.weeklyAmount`로 읽는다(ADR-189 — 처음에는 `monthly-amount`였다). 현재 임시 값은 §10대로 두고, 신청 서비스와 검증도 이 설정을 사용한다.
 - 종류별 값도 `application.yml`의 `app.credit` 아래에 두고 `config.CreditProperties`로 읽는다. 받는 쪽이 종류에 맞는 값을 골라 `CreditLedger.consume`에 양수 `amount`로 넘긴다. 설정 키 · 읽는 메서드 · 임시 값은 §10에 적었다.
 - **담는 모양** — 남은 양과 움직인 기록(채움 · 씀 · 복구 — ADR-166)을 함께 둔다(ADR-131). 남은 양은 `users` 의 칸이고 계정 패키지가 다룬다(ADR-153). 나중에 충전을 더하면 충전 몫과 기록 종류를 하나씩 더해 채워 주는 크레딧과 나눈다.
 - 실패에 든 비용은 크레딧으로 묶이지 않는다 — 자동 다시 시도 횟수와 한 사람이 동시에 걸 수 있는 수로 묶는다(ADR-125).
 - 학습과 상관없는 요청은 따로 막지 않는다 — 그 사람의 크레딧 안에서 든다(ADR-114).
-- 운영자가 보는 한 달 비용은 「한 주 몫 × 30/7 × 10명」 근처다 — 달력 달에는 채움이 네 번 또는 다섯 번 들어 조금 넘을 수 있다.
-- 탈퇴했다가 다시 승인받은 사람은 새 주기 · 새 크레딧이다(ADR-084) — 알고 넘어간다.
+- 운영자가 보는 한 달 비용은 전체 상한 근처까지다 — 실패한 시도 · 되찾은 시도의 비용은 크레딧으로 세지 않아 조금 넘을 수 있다(ADR-196). 정원제 때는 「한 주 몫 × 30/7 × 10명」이었다.
+- 탈퇴했다가 다시 가입한 사람은 새 주기 · 새 크레딧이다(ADR-084) — 알고 넘어간다.
+- 여러 계정으로 크레딧을 늘리는 것은 따로 막지 않는다 — 전체 상한과 운영자 차단으로 넘어간다(ADR-198).
 
 ## 8. 서버가 정해진 때 하는 일
 
-**지금까지 정한 것은 크레딧 채우기 하나다**(ADR-110 · ADR-173) — 매일 새벽 4시에 다음에 채우는 때(`credit_refill_at`)가 지난 승인된 사람을 한 주 몫으로 다시 맞추고, 그 때를 7일 뒤로 옮긴다(ADR-175 · ADR-189). 첫 몫은 신청할 때 넣으므로 이 일이 채우지 않는다. 서버가 여러 대여도 한 번만 일어나게 한다(ADR-133).
+**지금까지 정한 것은 크레딧 채우기 하나다**(ADR-110 · ADR-173) — 매일 새벽 4시에 다음에 채우는 때(`credit_refill_at`)가 지난 가입한(`ACTIVE`) 사람을 한 주 몫으로 다시 맞추고, 그 때를 7일 뒤로 옮긴다(ADR-175 · ADR-189 · ADR-193). 첫 몫은 가입할 때 넣으므로 이 일이 채우지 않는다. 차단된 사람은 건너뛰고, 풀린 뒤 다음 실행에서 밀린 주기를 한 번 채운다(ADR-194). 서버가 여러 대여도 한 번만 일어나게 한다(ADR-133).
 
 - **금액이 0 · 음수여도 채움 기록을 남긴다** — 크레딧 복구 조건(ADR-166)이 마지막 채움 기록으로 주기를 가른다. 한 주 몫을 낮추면 잔액이 몫보다 많은 사람은 음수로 맞춰진다.
 - **서버가 꺼져 있던 때를 따라잡는다** — 서버가 뜰 때도 한 번 돈다. 여러 주기가 밀렸으면 한 번만 채우고, 다음에 채우는 때를 7일씩 옮겨 지금 뒤의 첫 새벽 4시로 맞춘다.
 - **여러 서버 · 여러 번 돌아도 사람마다 한 번** — 사람마다 사용자 행을 잠그고 「다음에 채우는 때가 지났는지」를 다시 확인한 뒤 바꾼다. 서버 메모리의 잠금 · 표시에 기대지 않는다(금지 22). 구현은 아래 `11-home-credits` step 1 문단.
 
-`11-home-credits` step 1 구현: `account.service.CreditRefillService.refillDue()`가 `Clock` 빈에서 지금 시각을 한 번 읽고, `UserRepository.findApprovedIdsDueForRefill(now)`로 `APPROVED`이고 `credit_refill_at <= now`인 ID 목록을 잠금 없이 읽는다. 목록 조회가 끝난 뒤 사용자마다 `TransactionTemplate`의 `REQUIRES_NEW` 트랜잭션을 연다. `findByIdForUpdate`로 사용자 행을 잠근 뒤 상태와 다음 때를 다시 확인하며, 삭제되었거나 조건이 바뀌었으면 건너뛴다. 맞으면 `User.refillCredits`의 잔액 · 다음 때 변경과 `CreditEntry.refill`의 차액 기록을 함께 커밋한다. 다음 때는 이전 값을 `Asia/Seoul`로 바꾸고 날짜에 7일씩 더해 지금보다 뒤의 첫 시각을 고른다. 엔티티 변경 감지와 JPA Auditing이 `updated_at`을 채운다.
+`11-home-credits` step 1 구현: `account.service.CreditRefillService.refillDue()`가 `Clock` 빈에서 지금 시각을 한 번 읽고, `UserRepository.findActiveIdsDueForRefill(now)`로 `ACTIVE`이고 `credit_refill_at <= now`인 ID 목록을 잠금 없이 읽는다. 목록 조회가 끝난 뒤 사용자마다 `TransactionTemplate`의 `REQUIRES_NEW` 트랜잭션을 연다. `findByIdForUpdate`로 사용자 행을 잠근 뒤 상태와 다음 때를 다시 확인하며, 삭제되었거나 조건이 바뀌었으면 건너뛴다. 맞으면 `User.refillCredits`의 잔액 · 다음 때 변경과 `CreditEntry.refill`의 차액 기록을 함께 커밋한다. 다음 때는 `account.domain.CreditRefillSchedule.nextRefillAt(Instant)`로 이전 시각의 서울 날짜(새벽 4시 경계)에 7일을 더한 새벽 4시를 구하며, 지금보다 뒤일 때까지 반복한다 — 이전 값이 새벽 4시가 아니어도 새벽 4시로 맞춰진다(지금 DB 의 값은 모두 새벽 4시다). `JoinService`도 같은 메서드로 가입할 때의 다음 채움 시각을 구한다(`13-open-signup` step 0 · 1). 엔티티 변경 감지와 JPA Auditing이 `updated_at`을 채운다.
 
 트리거는 `config.CreditRefillConfiguration.refillDue()`의 `@Scheduled(cron = "0 0 4 * * *", zone = "Asia/Seoul")`과 `ApplicationReadyEvent`다. `app.credit.refill-enabled`는 운영 기본 `true`이며 `false`면 설정 클래스와 두 트리거를 등록하지 않는다. 공용 `IntegrationTestConfiguration.OAuthInitializer`는 이 값을 `false`로 넣고 시험이 채움 메서드를 직접 부른다. 별도 잠금 라이브러리나 서버 메모리의 실행 표시는 없다.
 
@@ -251,7 +256,7 @@
 |---|---|---|
 | `ERROR` | 사람이 원인을 봐야 하는 우리 쪽 실패 — 스택과 함께 | 처리되지 않은 예외(5xx) · 결과 저장 실패 · 불변식 위반 |
 | `WARN` | 외부 실패 · 이상 징후 — 시스템은 계속 돈다 | 구글 토큰 교환 실패 · 외부 호출 실패 · 시한 상실 |
-| `INFO` | 흐름 한 줄 | 접근 줄 · 로그인 결과(신청 전 로그인 `login result=not_applied` 는 MDC 에 `userId` 가 없다) · 기동/종료 · 작업 받기 · 끝남 |
+| `INFO` | 흐름 한 줄 | 접근 줄 · 로그인 결과(가입 전 로그인 `login result=not_joined` 는 MDC 에 `userId` 가 없다) · 기동/종료 · 작업 받기 · 끝남 |
 | `DEBUG` 이하 | 운영에서 끈다 | — |
 
 `11-home-credits` step 1의 `account.service.CreditRefillService`는 예상 밖 실패에 `ERROR`의 `credit refill failed`만 남긴다. 사용자별 채움 실패는 MDC `userId`(`RequestLogFilter.USER_ID`)를 넣고 끝나면 지운다. 대상 목록 조회 실패에는 `userId`가 없다. 한 실행 안에서 첫 실패에만 스택을 싣고, 뒤 실패는 같은 한 줄만 남긴다. 스택에는 원래 메시지 · cause · suppressed 없이 예외 타입 이름과 위치만 싣는다. 정상 채움은 기록이 DB에 있으므로 로그를 남기지 않는다. 실제 캡처는 §8에 있다.
@@ -293,10 +298,10 @@
 2026-11-15T12:53:58.716+09:00  INFO jobId=27, userId=33, requestId=test-job-request 37745 --- [mogum] [    Test worker] com.mogum.job.service.JobIntakeService   : job retried
 ```
 
-신청 전 로그인 줄의 실제 출력(`OAuthLoginHandlerIntegrationTest`의 `OutputCaptureExtension` 캡처):
+가입 전 로그인 줄의 실제 출력(`OAuthLoginHandlerIntegrationTest`의 `OutputCaptureExtension` 캡처):
 
 ```text
-2026-11-09T02:12:09.565+09:00  INFO requestId=ffca82fe-917b-4c93-8414-efed31108b51 46685 --- [mogum] [o-auto-1-exec-1] com.mogum.auth.OAuthLoginHandler         : login result=not_applied
+2026-11-30T13:24:11.664+09:00  INFO requestId=553d2175-e50b-4509-b66d-a961a5ddba95 77175 --- [mogum] [o-auto-1-exec-1] com.mogum.auth.OAuthLoginHandler         : login result=not_joined
 ```
 
 MDC 키의 출력 순서는 정해지지 않았다. 시각 · 요청 ID · PID · 스레드 이름은 실행마다 달라진다.
@@ -318,7 +323,8 @@ MDC 키의 출력 순서는 정해지지 않았다. 시각 · 요청 ID · PID �
 | 시한 · 늘리는 간격은 아래 임시 설정. 각 워커의 `ScheduledExecutorService.scheduleWithFixedDelay`로 만드는 동안과 정상 종료 대기 중에 갱신한다. 시한 식과 강의 목록 TASK에서 정한 호출 값은 아래에 적었다 | ADR-126 |
 | 자동 다시 시도는 아래 임시 설정. 이어 쓰기 횟수 · 간격 · 프로바이더 오류 분류는 아래 step 1 구현 값이다(갈래 자체는 ADR-163) | ADR-127 |
 | 꺼내기는 PostgreSQL CTE 하나에서 `SELECT … ORDER BY created_at, id FOR UPDATE SKIP LOCKED LIMIT 1` → `UPDATE … RETURNING id`. `QUEUED` 또는 같은 `Clock`의 현재 시각보다 `lease_until`이 작은 `RUNNING` 하나를 집고 `claim_count + 1` · 시한 · 시작/수정 시각을 바꾼다 | ADR-129 |
-| 종류별 크레딧 값 · 한 주 몫 — 한 주 몫(처음에는 한 달 몫 · 계정 TASK 의 임시 값 100)은 `11-home-credits` 에서 임시 값 25 로 바꿨다(ADR-189). 둘 다 M2 뒤 수정 phase `11a` 에서 M1 · M2 동안 쌓인 호출 기록(`llm_calls`)과 운영자의 한 달 예산으로 정한다(README 2026-11-25 — 처음에는 강의 목록 TASK, 다음에는 홈 · 크레딧 TASK 였다). 종류별 값은 `6-job-worker` step 1에서 아래 설정에 모두 임시 값 1로 두었다 | ADR-107 · ADR-115 |
+| 종류별 크레딧 값 · 한 주 몫(정원으로 나누지 않고 배우기에 충분한 양 — ADR-197) — 한 주 몫(처음에는 한 달 몫 · 계정 TASK 의 임시 값 100)은 `11-home-credits` 에서 임시 값 25 로 바꿨다(ADR-189). 둘 다 M2 뒤 수정 phase `11a` 에서 M1 · M2 동안 쌓인 호출 기록(`llm_calls`)과 운영자의 한 달 예산으로 정한다(README 2026-11-25 — 처음에는 강의 목록 TASK, 다음에는 홈 · 크레딧 TASK 였다). 종류별 값은 `6-job-worker` step 1에서 아래 설정에 모두 임시 값 1로 두었다 | ADR-107 · ADR-115 |
+| 서비스 전체 상한 — 운영자의 한 달 예산을 크레딧으로 바꾼 값. `11a` 에서 한 주 몫 · 종류별 값과 함께 정한다. 설정은 `app.credit.service-monthly-limit`(`CreditProperties.serviceMonthlyLimit()`), 임시 값 **10000**(가입 열기 TASK step 2) | ADR-196 · ADR-197 |
 | 패키지를 코스 · 로드맵 등으로 나누는 방식 — 테이블은 02 §8 에서 정했다 | ADR-148 |
 
 워커의 임시 값은 `application.yml`의 `app.worker` 한 곳이며 `config.WorkerProperties`로 읽는다(`6-job-worker` step 4 · 5). 테스트는 생성자로 짧은 간격 또는 0의 다시 시도 간격을 전달한다. 자동 다시 시도 횟수는 첫 호출 **뒤에 더 부르는 횟수**다.

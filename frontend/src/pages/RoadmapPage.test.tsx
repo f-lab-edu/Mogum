@@ -20,7 +20,7 @@ function open(data: unknown = review) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
   clients.push(client)
   const router = createMemoryRouter([{
-    element: <Outlet context={{ status: 'APPROVED' }} />,
+    element: <Outlet context={{ status: 'ACTIVE' }} />,
     children: [
       { path: '/', element: <h1>홈 자리</h1> },
       { path: '/roadmaps', element: <h1>목록 자리</h1> },
@@ -343,12 +343,22 @@ test.each(['REVIEWING', 'IN_PROGRESS', 'COMPLETED'])('%s 로드맵도 계획 뒤
   expect(fetch).toHaveBeenCalledTimes(1)
 })
 
-test.each(['REVIEWING', 'IN_PROGRESS', 'COMPLETED'])('%s 로드맵 지우기는 요청을 잠그고 한 번만 보내며 모든 소속 코스 캐시를 지운 뒤 replace 이동한다', async (status) => {
+test.each(['REVIEWING', 'IN_PROGRESS', 'COMPLETED'])('%s 로드맵 지우기는 요청을 잠그고 한 번만 보내며 관찰 중인 상세는 replace 이동·관찰 해제 후 지운다', async (status) => {
   const data = { ...running, status, nextCourse: { courseId: 32, enabled: true } }
   let finish!: (value: Response) => void
   vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(response(data)).mockImplementation(() => new Promise<Response>((resolve) => { finish = resolve })))
   const { client, router } = open()
   await screen.findByRole('heading', { name: review.title })
+  const removalStates: { path: string; observers: number; listVisible: boolean }[] = []
+  const remove = client.removeQueries.bind(client)
+  vi.spyOn(client, 'removeQueries').mockImplementation((filters) => {
+    removalStates.push({
+      path: router.state.location.pathname,
+      observers: client.getQueryCache().findAll(filters)[0]!.getObserversCount(),
+      listVisible: screen.queryByRole('heading', { name: '목록 자리' }) !== null,
+    })
+    remove(filters)
+  })
   for (const key of [['roadmaps'], ['courses'], ['home', 'todos'], ['courses', '31'], ['courses', '32'], ['courses', '33'], ['roadmaps', '42']]) client.setQueryData(key, { preserved: true })
   if (status === 'REVIEWING') {
     fireEvent.click(screen.getAllByRole('button', { name: '코스 제목 고치기' })[0])
@@ -372,6 +382,11 @@ test.each(['REVIEWING', 'IN_PROGRESS', 'COMPLETED'])('%s 로드맵 지우기는 
     for (const key of [['roadmaps'], ['courses'], ['home', 'todos']]) expect(client.getQueryState(key)?.isInvalidated).toBe(true)
     for (const key of [['courses', '33'], ['roadmaps', '42']]) expect(client.getQueryData(key)).toEqual({ preserved: true })
     expect(fetch).toHaveBeenCalledTimes(2)
+    expect(removalStates).toEqual([
+      { path: '/roadmaps/41', observers: 0, listVisible: false },
+      { path: '/roadmaps/41', observers: 0, listVisible: false },
+      { path: '/roadmaps', observers: 0, listVisible: true },
+    ])
   })
   await act(async () => { await router.navigate(-1) })
   expect(router.state.location.pathname).toBe('/')

@@ -52,7 +52,7 @@ class RoadmapControllerIntegrationTest {
 	@DisplayName("로드맵은 작업으로 진행과 기다릴 작업을 읽고 작업 없는 첫 짜기 전 코스를 고른다")
 	void readsPlanningProgressWithoutMutation(String status) {
 		// given
-		long userId = userRepository.save(UserFixtures.approved("me@example.com")).getId();
+		long userId = userRepository.save(UserFixtures.active("me@example.com")).getId();
 		var roadmap = roadmapRepository.save(RoadmapFixtures.withStatus(
 			RoadmapFixtures.roadmap(userId), RoadmapStatus.IN_PROGRESS));
 		var second = courseRepository.save(CourseFixtures.inRoadmap(roadmap, 2, "둘", "다음 계획", List.of()));
@@ -107,7 +107,7 @@ class RoadmapControllerIntegrationTest {
 	@DisplayName("만들어진 코스는 작업 없이 만들어짐으로 보이고 바로 앞 코스를 다 마치면 다음이 열린다")
 	void enablesNextOnlyAfterPreviousCourseCompleted(CourseStatus status) {
 		// given
-		long userId = userRepository.save(UserFixtures.approved("me@example.com")).getId();
+		long userId = userRepository.save(UserFixtures.active("me@example.com")).getId();
 		var roadmap = roadmapRepository.save(RoadmapFixtures.withStatus(
 			RoadmapFixtures.roadmap(userId), RoadmapStatus.IN_PROGRESS));
 		courseRepository.save(CourseFixtures.withStatus(
@@ -133,7 +133,7 @@ class RoadmapControllerIntegrationTest {
 	@DisplayName("검토 중과 다 마친 로드맵 및 마지막까지 만든 진행 중 로드맵은 다음 코스를 싣지 않는다")
 	void omitsNextCourseWhenUnavailable(RoadmapStatus status) {
 		// given
-		long userId = userRepository.save(UserFixtures.approved("me@example.com")).getId();
+		long userId = userRepository.save(UserFixtures.active("me@example.com")).getId();
 		var roadmap = roadmapRepository.save(RoadmapFixtures.withStatus(RoadmapFixtures.roadmap(userId), status));
 		var courseStatus = switch (status) {
 			case REVIEWING -> CourseStatus.NOT_PLANNED;
@@ -157,7 +157,7 @@ class RoadmapControllerIntegrationTest {
 	@DisplayName("로드맵 목록은 본인의 모든 상태를 최근 생성 순으로 읽고 완료한 코스 수를 계산한다")
 	void listsOwnedRoadmapsNewestFirstWithProgress() {
 		// given
-		long userId = userRepository.save(UserFixtures.approved("me@example.com")).getId();
+		long userId = userRepository.save(UserFixtures.active("me@example.com")).getId();
 		var first = roadmapRepository.save(RoadmapFixtures.roadmap(userId));
 		courseRepository.save(CourseFixtures.inRoadmap(first, 1, "첫", "계획", List.of()));
 		var second = roadmapRepository.save(RoadmapFixtures.withStatus(
@@ -170,7 +170,7 @@ class RoadmapControllerIntegrationTest {
 			RoadmapFixtures.roadmap(userId), RoadmapStatus.COMPLETED));
 		courseRepository.save(CourseFixtures.withStatus(
 			CourseFixtures.inRoadmap(third, 1, "첫", "계획", List.of()), CourseStatus.COMPLETED));
-		long otherId = userRepository.save(UserFixtures.approved("other@example.com")).getId();
+		long otherId = userRepository.save(UserFixtures.active("other@example.com")).getId();
 		roadmapRepository.save(RoadmapFixtures.roadmap(otherId));
 		var client = testRequests.asUser(userId);
 		var before = state();
@@ -196,7 +196,7 @@ class RoadmapControllerIntegrationTest {
 	@DisplayName("코스와 로드맵이 없는 사람은 이름 있는 빈 목록을 받는다")
 	void returnsEmptyLists(String resource) {
 		// given
-		long userId = userRepository.save(UserFixtures.approved("me@example.com")).getId();
+		long userId = userRepository.save(UserFixtures.active("me@example.com")).getId();
 		var client = testRequests.asUser(userId);
 
 		// when

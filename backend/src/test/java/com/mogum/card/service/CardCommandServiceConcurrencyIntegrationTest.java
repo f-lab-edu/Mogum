@@ -58,7 +58,7 @@ class CardCommandServiceConcurrencyIntegrationTest {
 	@DisplayName("평가와 삭제는 같은 카드 행에서 기다리고 커밋된 상태를 다시 확인하여 고아 기록을 남기지 않는다")
 	void serializesActionsOnSameCard(String first, String second, ErrorCode rejection, int reviews) throws Exception {
 		// given
-		var user = userRepository.save(UserFixtures.approved("me@example.com"));
+		var user = userRepository.save(UserFixtures.active("me@example.com"));
 		var course = courseRepository.save(CourseFixtures.single(user.getId()));
 		var lesson = lessonRepository.save(LessonFixtures.lesson(course, 1));
 		var card = CardFixtures.card(user.getId(), lesson.getId(), 1, "질문", "답");

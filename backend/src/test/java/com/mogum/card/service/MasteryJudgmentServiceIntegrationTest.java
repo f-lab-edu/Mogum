@@ -222,7 +222,7 @@ class MasteryJudgmentServiceIntegrationTest {
 	}
 
 	private Lesson lesson(String email) {
-		long userId = userRepository.save(UserFixtures.approved(email)).getId();
+		long userId = userRepository.save(UserFixtures.active(email)).getId();
 		var course = courseRepository.save(CourseFixtures.single(userId));
 		return lessonRepository.save(LessonFixtures.lesson(course, 1));
 	}

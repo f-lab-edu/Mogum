@@ -4,11 +4,11 @@ import org.springframework.http.HttpStatus;
 
 /** MVC와 보안 필터가 공통 오류 응답에 싣는 오류 묶음. */
 public enum ErrorCode {
-	/** 인증이 없거나 세션 신원이 유효하지 않을 때, 신청 처리에서 회원 ID로 사용자를 찾지 못할 때 401로 반환한다. */
+	/** 인증이 없거나 세션 신원이 유효하지 않을 때, 가입 처리에서 회원 ID로 사용자를 찾지 못할 때 401로 반환한다. */
 	UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다"),
 
-	/** 신청 전 · 신청 · 거절됨인 사람이 허용된 계정 동작 밖의 API를 부르면 403으로 반환한다. */
-	ACCOUNT_NOT_APPROVED(HttpStatus.FORBIDDEN, "승인된 계정이 필요합니다"),
+	/** 가입 전 · 차단된 사람이 허용된 계정 동작 밖의 API를 부르면 403으로 반환한다. */
+	ACCOUNT_NOT_ACTIVE(HttpStatus.FORBIDDEN, "가입한 계정이 필요합니다"),
 
 	/** 보안 접근 거절 처리에서 CSRF 검증 실패로 분류되면 403으로 반환한다. */
 	CSRF_INVALID(HttpStatus.FORBIDDEN, "요청을 확인할 수 없습니다"),
@@ -27,6 +27,9 @@ public enum ErrorCode {
 
 	/** 만들기를 받을 때 크레딧이 모자라면 409로 반환하며 문구에 다음에 채워지는 날을 넣는다. */
 	CREDIT_INSUFFICIENT(HttpStatus.CONFLICT, "크레딧이 부족합니다"),
+
+	/** 이번 달 서비스 전체 사용량과 이번 씀의 합이 상한을 넘으면 409로 반환하고 다음 달 1일을 안내한다. */
+	SERVICE_LIMIT_REACHED(HttpStatus.CONFLICT, "이번 달에는 더 만들 수 없어요"),
 
 	/** 한 사람의 기다림과 만드는 중 작업이 상한에 닿으면 409로 반환한다. */
 	TOO_MANY_IN_PROGRESS(HttpStatus.CONFLICT, "지금 만드는 것이 끝나면 다시 시도해 주세요"),

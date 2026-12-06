@@ -21,7 +21,7 @@ function open(data: unknown = review) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
   clients.push(client)
   const router = createMemoryRouter([{
-    element: <Outlet context={{ status: 'APPROVED' }} />,
+    element: <Outlet context={{ status: 'ACTIVE' }} />,
     children: [
       { path: '/', element: <h1>홈 자리</h1> },
       { path: '/courses', element: <h1>목록 자리</h1> },
@@ -505,11 +505,21 @@ test('단일 코스라도 짜기 전에는 지우기를 두지 않는다', async
   expect(screen.queryByRole('button', { name: '코스 지우기' })).not.toBeInTheDocument()
 })
 
-test('지우기 연타는 DELETE 한 번이며 요청 중 모든 동작을 잠그고 성공 뒤 캐시 정리·replace 이동한다', async () => {
+test('지우기 연타는 DELETE 한 번이며 요청 중 모든 동작을 잠그고 성공 뒤 replace 이동·상세 관찰 해제 후 캐시를 정리한다', async () => {
   let finish!: (value: Response) => void
   vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(response(review)).mockImplementation(() => new Promise<Response>((resolve) => { finish = resolve })))
   const { client, router } = open()
   await screen.findByRole('heading', { name: review.title })
+  const removalStates: { path: string; observers: number; listVisible: boolean }[] = []
+  const remove = client.removeQueries.bind(client)
+  vi.spyOn(client, 'removeQueries').mockImplementation((filters) => {
+    removalStates.push({
+      path: router.state.location.pathname,
+      observers: client.getQueryCache().find({ queryKey: ['courses', '31'], exact: true })!.getObserversCount(),
+      listVisible: screen.queryByRole('heading', { name: '목록 자리' }) !== null,
+    })
+    remove(filters)
+  })
   client.setQueryData(['courses'], { courses: [review] })
   client.setQueryData(['courses', '32'], { ...review, id: 32 })
   client.setQueryData(['home', 'todos'], { items: [] })
@@ -534,6 +544,7 @@ test('지우기 연타는 DELETE 한 번이며 요청 중 모든 동작을 잠�
     expect(client.getQueryState(['home', 'todos'])?.isInvalidated).toBe(true)
     expect(client.getQueryData(['courses', '32'])).toBeDefined()
     expect(fetch).toHaveBeenCalledTimes(2)
+    expect(removalStates).toEqual([{ path: '/courses', observers: 0, listVisible: true }])
   })
   await act(async () => { await router.navigate(-1) })
   expect(router.state.location.pathname).toBe('/')

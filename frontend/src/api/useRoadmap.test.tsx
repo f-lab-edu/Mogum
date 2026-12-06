@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { roadmapKey, roadmapsKey } from './queryKeys'
 import { useRoadmapDeletion, readRoadmap, readRoadmaps, useRoadmap, useRoadmaps } from './useRoadmap'
+import { useCourse } from './useCourse'
 
 const roadmap = { id: 41, title: '자바 로드맵', description: '기초부터 실무까지', status: 'REVIEWING', courses: [] }
 const clients: QueryClient[] = []
@@ -95,4 +96,38 @@ test('로드맵 지우기 실패는 상세·소속 코스·목록·홈을 보존
     expect(client.getQueryState(key)?.isInvalidated).toBe(false)
   }
   expect(fetch).toHaveBeenCalledTimes(1)
+})
+
+test('삭제 정리 중 로드맵과 소속 코스 관찰자가 다시 렌더되어도 상세를 다시 읽지 않고 떠난 뒤 캐시를 제거한다', async () => {
+  const client = new QueryClient()
+  clients.push(client)
+  const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  const data = { ...roadmap, courses: [{ id: 31, status: 'LEARNING' }, { id: 32, status: 'NOT_PLANNED' }] }
+  vi.stubGlobal('fetch', vi.fn().mockImplementation((path, options) => Promise.resolve(
+    options.method === 'DELETE' ? new Response(null, { status: 204 })
+      : response(path === '/api/roadmaps/41' ? data : { id: Number(path.split('/').at(-1)) }),
+  )))
+  const detail = renderHook(() => ({ roadmap: useRoadmap('41'), first: useCourse('31'), second: useCourse('32') }), { wrapper })
+  await waitFor(() => {
+    expect(detail.result.current.roadmap.data).toEqual(data)
+    expect(detail.result.current.first.data).toEqual({ id: 31 })
+    expect(detail.result.current.second.data).toEqual({ id: 32 })
+  })
+  const deletion = renderHook(() => useRoadmapDeletion('41'), { wrapper })
+  const invalidate = client.invalidateQueries.bind(client)
+  const rerender = vi.spyOn(client, 'invalidateQueries').mockImplementationOnce(async (filters) => {
+    await invalidate(filters)
+    // 이동 전 로드맵과 모든 소속 코스 관찰자를 다시 렌더한다.
+    detail.rerender()
+  })
+
+  await act(async () => { await deletion.result.current.mutateAsync([31, 32]) })
+
+  expect(rerender).toHaveBeenCalled()
+  for (const path of ['/api/roadmaps/41', '/api/courses/31', '/api/courses/32']) {
+    expect(vi.mocked(fetch).mock.calls.filter(([url, options]) => url === path && options?.method === 'GET')).toHaveLength(1)
+  }
+  for (const key of [roadmapKey('41'), ['courses', '31'], ['courses', '32']]) expect(client.getQueryState(key)).toBeDefined()
+  act(() => detail.unmount())
+  for (const key of [roadmapKey('41'), ['courses', '31'], ['courses', '32']]) expect(client.getQueryState(key)).toBeUndefined()
 })

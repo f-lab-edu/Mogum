@@ -62,7 +62,7 @@ class UserRepositoryTest {
 		assertThat(actual.getProvider()).isEqualTo("google");
 		assertThat(actual.getSubject()).isEqualTo("Subject");
 		assertThat(actual.getEmail()).isEqualTo("repository@example.com");
-		assertThat(actual.getStatus()).isEqualTo(UserStatus.APPLIED);
+		assertThat(actual.getStatus()).isEqualTo(UserStatus.ACTIVE);
 		assertThat(actual.getCreatedAt()).isEqualTo(testClock.instant());
 		assertThat(actual.getUpdatedAt()).isEqualTo(testClock.instant());
 
@@ -72,8 +72,9 @@ class UserRepositoryTest {
 
 		assertThat(actual.getName()).isEqualTo("repository");
 		assertThat(actual.getCreditBalance()).isEqualTo(100);
-		assertThat(actual.getApprovedAt()).isNull();
-		assertThat(actual.getCreditRefillAt()).isNull();
+		assertThat(actual.getTermsAgreedAt()).isEqualTo(saved.getTermsAgreedAt());
+		assertThat(actual.getTermsVersion()).isEqualTo(saved.getTermsVersion());
+		assertThat(actual.getCreditRefillAt()).isEqualTo(saved.getCreditRefillAt());
 	}
 
 	@Test
@@ -235,7 +236,8 @@ class UserRepositoryTest {
 	}
 
 	@ParameterizedTest(name = "필수 컬럼 {0}")
-	@ValueSource(strings = {"provider", "subject", "email", "name", "status", "credit_balance", "created_at",
+	@ValueSource(strings = {"provider", "subject", "email", "name", "status", "credit_balance", "credit_refill_at",
+		"created_at",
 		"updated_at"})
 	@DisplayName("회원 필수 컬럼은 NULL을 거절하고 기존 회원을 보존한다")
 	void rejectsNullRequiredColumn(String column) {
@@ -294,16 +296,14 @@ class UserRepositoryTest {
 	@ParameterizedTest(name = "위반 갱신 {0}")
 	@CsvSource(value = {
 		"credit_balance = -1|users_credit_balance_check",
-		"status = 'APPROVED', approved_at = now()|users_credit_refill_at_check",
-		"credit_refill_at = now()|users_credit_refill_at_check",
-		"status = 'APPROVED', credit_refill_at = now()|users_approved_at_check",
-		"approved_at = now()|users_approved_at_check"
+		"terms_version = NULL|users_terms_agreed_at_terms_version_check",
+		"terms_agreed_at = NULL|users_terms_agreed_at_terms_version_check",
+		"terms_version = '  '|users_terms_version_not_blank"
 	}, delimiter = '|')
-	@DisplayName("음수 크레딧과 승인 상태에 맞지 않는 시각은 DB가 거절한다")
-	void rejectsInvalidCreditsAndApprovalTimes(String assignment, String constraint) {
+	@DisplayName("음수 크레딧과 짝이 맞지 않거나 빈 약관 동의는 DB가 거절한다")
+	void rejectsInvalidCreditsAndTerms(String assignment, String constraint) {
 		// given
 		var saved = userRepository.save(UserFixtures.user("repository@example.com"));
-
 		// when & then
 		assertThatThrownBy(() -> jdbcTemplate.update("UPDATE users SET " + assignment
 			+ ", updated_at = now() WHERE id = ?", saved.getId()))

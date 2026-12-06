@@ -155,3 +155,30 @@ test('코스 지우기 실패는 자동 재시도·캐시 제거·무효화를 �
   }
   expect(fetch).toHaveBeenCalledTimes(1)
 })
+
+test('삭제 정리 중 코스 화면이 다시 렌더되어도 상세를 다시 읽지 않고 떠난 뒤 캐시를 제거한다', async () => {
+  const { client, wrapper } = setup()
+  vi.stubGlobal('fetch', vi.fn().mockImplementation((_path, options) => Promise.resolve(
+    options.method === 'DELETE' ? new Response(null, { status: 204 }) : response(course),
+  )))
+  const detail = renderHook(() => useCourse('31'), { wrapper })
+  await waitFor(() => expect(detail.result.current.data).toEqual(course))
+  const stopObserving = new QueryObserver(client, { queryKey: courseKey('31'), staleTime: Infinity }).subscribe(() => {})
+  const deletion = renderHook(() => useCourseDeletion('31'), { wrapper })
+  const invalidate = client.invalidateQueries.bind(client)
+  const rerender = vi.spyOn(client, 'invalidateQueries').mockImplementationOnce(async (filters) => {
+    await invalidate(filters)
+    // 정리 단계에 렌더를 끼워 넣어 이동 전 관찰자가 캐시를 다시 찾게 한다.
+    detail.rerender()
+  })
+
+  await act(async () => { await deletion.result.current.mutateAsync() })
+
+  expect(rerender).toHaveBeenCalled()
+  expect(vi.mocked(fetch).mock.calls.filter(([, options]) => options?.method === 'GET')).toHaveLength(1)
+  expect(client.getQueryData(courseKey('31'))).toEqual(course)
+  act(() => detail.unmount())
+  expect(client.getQueryData(courseKey('31'))).toEqual(course)
+  stopObserving()
+  expect(client.getQueryState(courseKey('31'))).toBeUndefined()
+})

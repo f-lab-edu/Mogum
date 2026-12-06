@@ -318,7 +318,7 @@ class PlanRoadmapCourseIntakeHandlerIntegrationTest {
 	}
 
 	private long user(String email, int balance) {
-		var user = userRepository.save(UserFixtures.approved(email, balance,
+		var user = userRepository.save(UserFixtures.active(email, balance,
 			testClock.instant().plus(Duration.ofDays(30))));
 		creditEntryRepository.save(CreditEntry.refill(user, balance));
 		return user.getId();

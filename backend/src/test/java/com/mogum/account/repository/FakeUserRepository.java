@@ -51,9 +51,9 @@ public final class FakeUserRepository implements UserRepository {
 	}
 
 	@Override
-	public List<Long> findApprovedIdsDueForRefill(Instant now) {
+	public List<Long> findActiveIdsDueForRefill(Instant now) {
 		return users.values().stream()
-			.filter(user -> user.getStatus() == UserStatus.APPROVED && !user.getCreditRefillAt().isAfter(now))
+			.filter(user -> user.getStatus() == UserStatus.ACTIVE && !user.getCreditRefillAt().isAfter(now))
 			.map(User::getId).sorted().toList();
 	}
 

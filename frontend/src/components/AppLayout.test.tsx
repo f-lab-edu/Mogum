@@ -6,7 +6,7 @@ import AppLayout from './AppLayout'
 
 const tabs = ['홈', '코스', '로드맵', '복습', '내 정보']
 const paths = ['/', '/courses', '/roadmaps', '/review', '/profile']
-const me = { status: 'APPROVED', name: '민서', email: 'minseo@example.com' }
+const me = { status: 'ACTIVE', name: '민서', email: 'minseo@example.com' }
 
 function open(children: ReactNode, path = '/') {
   return render(

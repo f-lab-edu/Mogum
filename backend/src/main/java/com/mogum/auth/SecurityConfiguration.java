@@ -175,7 +175,7 @@ public class SecurityConfiguration {
 					} else if (exception instanceof CsrfException) {
 						ApiErrorResponses.write(response, objectMapper, ErrorCode.CSRF_INVALID, null);
 					} else if (request.getRequestURI().startsWith(request.getContextPath() + "/api/")) {
-						ApiErrorResponses.write(response, objectMapper, ErrorCode.ACCOUNT_NOT_APPROVED, null);
+						ApiErrorResponses.write(response, objectMapper, ErrorCode.ACCOUNT_NOT_ACTIVE, null);
 					} else {
 						ApiErrorResponses.write(response, objectMapper, ErrorCode.NOT_FOUND, null);
 					}
@@ -185,10 +185,10 @@ public class SecurityConfiguration {
 				.requestMatchers(HttpMethod.GET, "/auth/google", "/auth/google/callback").permitAll()
 				.requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
 				.requestMatchers(HttpMethod.GET, "/api/me").authenticated()
-				.requestMatchers(HttpMethod.POST, "/api/account/apply", "/api/auth/logout").authenticated()
+				.requestMatchers(HttpMethod.POST, "/api/account/join", "/api/auth/logout").authenticated()
 				.requestMatchers("/api/**").access((authentication, context) -> new AuthorizationDecision(
 					authentication.get().getPrincipal() instanceof AccountPrincipal.Member member
-						&& member.status() == UserStatus.APPROVED))
+						&& member.status() == UserStatus.ACTIVE))
 				.anyRequest().denyAll())
 			.logout(logout -> logout.logoutRequestMatcher(logoutRequest)
 				.logoutSuccessHandler((request, response, authentication) -> response.setStatus(204)));

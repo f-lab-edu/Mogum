@@ -11,11 +11,11 @@ import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import com.mogum.account.domain.CreditEntry;
+import com.mogum.account.domain.CreditRefillSchedule;
 import com.mogum.account.domain.UserStatus;
 import com.mogum.account.repository.CreditEntryRepository;
 import com.mogum.account.repository.UserRepository;
 import com.mogum.common.logging.RequestLogFilter;
-import com.mogum.common.time.SeoulClock;
 import com.mogum.config.CreditProperties;
 
 import lombok.extern.slf4j.Slf4j;
@@ -44,7 +44,7 @@ public class CreditRefillService {
 		Instant now = clock.instant();
 		List<Long> ids;
 		try {
-			ids = userRepository.findApprovedIdsDueForRefill(now);
+			ids = userRepository.findActiveIdsDueForRefill(now);
 		} catch (RuntimeException exception) {
 			MDC.remove(RequestLogFilter.USER_ID);
 			report(exception, true);
@@ -71,17 +71,17 @@ public class CreditRefillService {
 			return;
 		}
 		var user = found.get();
-		if (user.getStatus() != UserStatus.APPROVED || user.getCreditRefillAt().isAfter(now)) {
+		if (user.getStatus() != UserStatus.ACTIVE || user.getCreditRefillAt().isAfter(now)) {
 			return;
 		}
 
-		var next = user.getCreditRefillAt().atZone(SeoulClock.ZONE);
+		var next = user.getCreditRefillAt();
 		do {
-			next = next.plusDays(7);
-		} while (!next.toInstant().isAfter(now));
+			next = CreditRefillSchedule.nextRefillAt(next);
+		} while (!next.isAfter(now));
 
 		int amount = creditProperties.weeklyAmount() - user.getCreditBalance();
-		user.refillCredits(creditProperties.weeklyAmount(), next.toInstant());
+		user.refillCredits(creditProperties.weeklyAmount(), next);
 		creditEntryRepository.save(CreditEntry.refill(user, amount));
 	}
 

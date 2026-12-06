@@ -280,7 +280,7 @@ class LessonCommandServiceIntegrationTest {
 	}
 
 	private long user() {
-		return userRepository.save(UserFixtures.approved("me@example.com")).getId();
+		return userRepository.save(UserFixtures.active("me@example.com")).getId();
 	}
 
 	private Course course(long userId) {

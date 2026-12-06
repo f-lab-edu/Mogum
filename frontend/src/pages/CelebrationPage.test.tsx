@@ -13,7 +13,7 @@ function open(roadmapId?: number, failed = false) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   clients.push(client)
   const router = createMemoryRouter([{
-    element: <Outlet context={{ status: 'APPROVED' }} />,
+    element: <Outlet context={{ status: 'ACTIVE' }} />,
     children: [
       { path: '/', element: <h1>홈 자리</h1> },
       { path: '/courses/:courseId/done', element: <AppLayout title="축하 화면"><CelebrationPage /></AppLayout> },

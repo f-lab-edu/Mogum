@@ -80,7 +80,7 @@ class JobControllerIntegrationTest {
 	@DisplayName("운영 받기는 새 코스와 로드맵을 각각 받고 같은 입력을 두 번 보내도 각각 크레딧을 쓴다")
 	void acceptsNewLearningWithoutDeduplication(JobType type) {
 		// given
-		var user = approved(100);
+		var user = active(100);
 		var client = testRequests.asUser(user.getId());
 		var body = Map.of("type", type, "topic", "자바", "level", "BEGINNER", "purpose", "WORK");
 		int cost = type == JobType.NEW_COURSE ? creditProperties.newCourse() : creditProperties.newRoadmap();
@@ -106,7 +106,7 @@ class JobControllerIntegrationTest {
 	@DisplayName("받기와 읽기와 실패 다시 시도와 버리기를 실제 HTTP로 한 바퀴 수행한다")
 	void completesJobLifecycleOverHttp() {
 		// given
-		var user = approved(100);
+		var user = active(100);
 		var client = testRequests.asUser(user.getId());
 
 		// when — 받기
@@ -163,8 +163,8 @@ class JobControllerIntegrationTest {
 	@DisplayName("남의 작업과 없는 작업은 같은 404이고 원문과 작업 정보가 전혀 없다")
 	void hidesForeignAndMissingJobs(String action) {
 		// given
-		var owner = approved(100);
-		var other = userRepository.save(UserFixtures.approved("other@example.com"));
+		var owner = active(100);
+		var other = userRepository.save(UserFixtures.active("other@example.com"));
 		var job = generationJobRepository.save(GenerationJobFixtures.newCourse(owner.getId(),
 			new LearningInput("LEAKCHECK-private-topic", Level.BEGINNER, null,
 				Purpose.WORK, null, "LEAKCHECK-private-memo")));
@@ -188,7 +188,7 @@ class JobControllerIntegrationTest {
 	@DisplayName("실패 응답은 공통 오류 객체와 행동 묶음만 싣고 운영 정보와 메모를 제외한다")
 	void returnsOnlyPublicFailureFields(JobErrorType cause) {
 		// given
-		var user = approved(100);
+		var user = active(100);
 		var job = generationJobRepository.save(GenerationJobFixtures.newRoadmap(user.getId(), new LearningInput(
 			"물리", Level.OTHER, "수학은 알아요", Purpose.OTHER, "연구", "LEAKCHECK-private-memo")));
 		fail(job.getId(), cause);
@@ -215,7 +215,7 @@ class JobControllerIntegrationTest {
 	@DisplayName("성공 응답은 여섯 종류의 이동할 결과를 객체로 싣고 강의는 코스 ID도 싣는다")
 	void returnsSuccessDestination(JobType type) {
 		// given
-		var user = approved(100);
+		var user = active(100);
 		var course = courseRepository.save(CourseFixtures.single(user.getId()));
 		var roadmap = roadmapRepository.save(RoadmapFixtures.roadmap(user.getId()));
 		var lesson = lessonRepository.save(LessonFixtures.lesson(course, 1));
@@ -264,7 +264,7 @@ class JobControllerIntegrationTest {
 	@DisplayName("크레딧 부족은 한국 날짜를 넣은 공통 오류로 반환한다")
 	void reportsCreditShortage(String action) {
 		// given
-		var user = approved(0);
+		var user = active(0);
 		var job = generationJobRepository.save(GenerationJobFixtures.newCourse(user.getId(), input()));
 		fail(job.getId(), JobErrorType.INVALID_OUTPUT);
 
@@ -286,7 +286,7 @@ class JobControllerIntegrationTest {
 	@DisplayName("만드는 중 상한은 공통 오류 묶음과 문구를 반환한다")
 	void reportsInProgressLimit(String action) {
 		// given
-		var user = approved(100);
+		var user = active(100);
 		var failed = generationJobRepository.save(GenerationJobFixtures.newCourse(user.getId(), input()));
 		fail(failed.getId(), JobErrorType.INVALID_OUTPUT);
 
@@ -313,7 +313,7 @@ class JobControllerIntegrationTest {
 	@DisplayName("모든 보내기는 CSRF 토큰 없이는 거절한다")
 	void requiresCsrf(String action) {
 		// given
-		var user = approved(100);
+		var user = active(100);
 		var cookie = new TestSessions(jdbcIndexedSessionRepository).create(user.getId());
 		var client = testRequests.anonymous().mutate().defaultCookie(cookie.getName(), cookie.getValue()).build();
 
@@ -328,14 +328,14 @@ class JobControllerIntegrationTest {
 	}
 
 	@ParameterizedTest(name = "상태={0}")
-	@ValueSource(strings = {"NOT_APPLIED", "APPLIED", "REJECTED"})
-	@DisplayName("신청 전과 신청과 거절 계정은 네 작업 주소 모두 승인 게이트가 막는다")
-	void requiresApprovedAccount(String status) {
+	@ValueSource(strings = {"NOT_JOINED", "BLOCKED"})
+	@DisplayName("가입 전과 차단된 계정은 네 작업 주소 모두 가입 게이트가 막는다")
+	void requiresActiveAccount(String status) {
 		// given
 		RestTestClient client;
-		if (status.equals("NOT_APPLIED")) {
+		if (status.equals("NOT_JOINED")) {
 			var cookie = new TestSessions(jdbcIndexedSessionRepository)
-				.createNotApplied(new AccountPrincipal.NotApplied("google", "sub", "me@example.com", "나"));
+				.createNotJoined(new AccountPrincipal.NotJoined("google", "sub", "me@example.com", "나"));
 			var sessionClient = testRequests.anonymous()
 				.mutate()
 				.defaultCookie(cookie.getName(), cookie.getValue())
@@ -359,7 +359,7 @@ class JobControllerIntegrationTest {
 		// when & then
 		for (var action : new String[] {"receive", "read", "retry", "discard"}) {
 			operation(client, action, 999L).expectStatus().isForbidden().expectBody().json("""
-				{"code":"ACCOUNT_NOT_APPROVED","message":"승인된 계정이 필요합니다"}
+				{"code":"ACCOUNT_NOT_ACTIVE","message":"가입한 계정이 필요합니다"}
 				""", JsonCompareMode.STRICT);
 		}
 		assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM generation_jobs", Integer.class)).isZero();
@@ -370,7 +370,7 @@ class JobControllerIntegrationTest {
 	@DisplayName("깨진 JSON과 칸 오류의 요청 원문은 응답과 로그에 남지 않는다")
 	void keepsInvalidBodiesOutOfLogs(boolean malformed, CapturedOutput output) {
 		// given
-		var user = approved(100);
+		var user = active(100);
 		var client = testRequests.asUser(user.getId());
 		var marker = "LEAKCHECK-job-request-body";
 		var body = malformed ? "{\"topic\":\"" + marker + "\",\"type\":"
@@ -393,8 +393,8 @@ class JobControllerIntegrationTest {
 			.doesNotContain(marker, "Unhandled API exception");
 	}
 
-	private User approved(int balance) {
-		var user = userRepository.save(UserFixtures.approved(
+	private User active(int balance) {
+		var user = userRepository.save(UserFixtures.active(
 			"me@example.com", balance, Instant.parse("2026-12-08T15:00:00Z")));
 		creditEntryRepository.save(CreditEntry.refill(user, balance));
 		return user;
