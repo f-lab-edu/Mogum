@@ -105,7 +105,20 @@ export function useCourseDeletion(courseId: string) {
       await client.cancelQueries({ queryKey: courseKey(courseId), exact: true })
       await client.cancelQueries({ queryKey: coursesKey, exact: true })
       await client.cancelQueries({ queryKey: ['home'] })
-      client.removeQueries({ queryKey: courseKey(courseId), exact: true })
+      const filters = { queryKey: courseKey(courseId), exact: true }
+      const cache = client.getQueryCache()
+      const detail = cache.find(filters)
+      if (detail && detail.getObserversCount() > 0) {
+        // 이동이 렌더되기 전에는 상세를 유지해 관찰자의 재조회를 막는다.
+        const unsubscribe = cache.subscribe((event) => {
+          if (event.query !== detail) return
+          if (event.type === 'removed') unsubscribe()
+          else if (event.type === 'observerRemoved' && detail.getObserversCount() === 0) {
+            unsubscribe()
+            client.removeQueries(filters)
+          }
+        })
+      } else client.removeQueries(filters)
       await client.invalidateQueries({ queryKey: coursesKey, exact: true, refetchType: 'none' })
       await client.invalidateQueries({ queryKey: ['home'], refetchType: 'none' })
     },

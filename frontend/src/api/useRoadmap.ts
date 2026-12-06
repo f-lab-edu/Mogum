@@ -76,9 +76,21 @@ export function useRoadmapDeletion(roadmapId: string) {
       for (const courseId of courseIds) {
         await client.cancelQueries({ queryKey: courseKey(String(courseId)), exact: true })
       }
-      client.removeQueries({ queryKey: roadmapKey(roadmapId), exact: true })
-      for (const courseId of courseIds) {
-        client.removeQueries({ queryKey: courseKey(String(courseId)), exact: true })
+      const cache = client.getQueryCache()
+      for (const queryKey of [roadmapKey(roadmapId), ...courseIds.map((id) => courseKey(String(id)))]) {
+        const filters = { queryKey, exact: true }
+        const detail = cache.find(filters)
+        if (detail && detail.getObserversCount() > 0) {
+          // 이동이 렌더되기 전에는 상세를 유지해 관찰자의 재조회를 막는다.
+          const unsubscribe = cache.subscribe((event) => {
+            if (event.query !== detail) return
+            if (event.type === 'removed') unsubscribe()
+            else if (event.type === 'observerRemoved' && detail.getObserversCount() === 0) {
+              unsubscribe()
+              client.removeQueries(filters)
+            }
+          })
+        } else client.removeQueries(filters)
       }
       await client.invalidateQueries({ queryKey: roadmapsKey, exact: true, refetchType: 'none' })
       await client.invalidateQueries({ queryKey: coursesKey, exact: true, refetchType: 'none' })
